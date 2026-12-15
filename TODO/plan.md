@@ -48,8 +48,8 @@
 - [x] 1.1 Paths module: new constants + dual-read resolver + deprecation warning
 - [x] 1.2 tasks.ts + tests moved to `~/.pi/agent/teams/tasks/` (no code change needed — builders centralized in paths.ts; canonical-path assertions live in paths.test.ts)
 - [x] 1.3 messaging.ts + tests → `instances/{team}/inboxes/` + shared `inbox/` (inboxPath derives from teamDir → canonical instances path; shared `inbox/` gets constant + ensureDirs — repo code never touches it, it belongs to the installed wrapper)
-- [ ] 1.4 predefined-teams.ts: teams.yaml + agents_dir location, fallback reads
-- [ ] 1.5 Full literal sweep + shutdown-wipe target = `instances/{team}` only (invariant test)
+- [x] 1.4 predefined-teams.ts: teams.yaml + agents_dir location, fallback reads (global yaml via paths.globalTeamsYamlPath copy-on-encounter; user agent defs → USER_AGENTS_DIR, legacy dir still discovered; format parsing unchanged until 4.1)
+- [x] 1.5 Full literal sweep + shutdown-wipe target = `instances/{team}` only (invariant test) (findLeadTeam + cleanup + shutdown now target TEAM_INSTANCES; shutdown no longer wipes tasks/ — snapshots+state survive for restore_team; wipe-target invariant asserted in paths.test.ts; zero old literals left outside paths.ts)
 - [ ] 2.1 package.json rename + repo refs
 - [ ] 2.2 Tool help strings regenerated to match code
 - [ ] 2.3 Name sweep: README / CHANGELOG / skill / spawn-prompt strings

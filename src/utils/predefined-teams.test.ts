@@ -256,15 +256,19 @@ full:
 });
 
 describe("getAllAgentDefinitions and getAllPredefinedTeams", () => {
-  const globalDir = path.join(os.homedir(), ".pi", "agent", "agents");
-  const globalTeamsDir = path.join(os.homedir(), ".pi");
-  const legacyGlobalTeamsDir = path.join(os.homedir(), ".pi", "agent");
+  const canonicalAgentsDir = path.join(os.homedir(), ".pi", "agent", "teams", "agents");
+  const canonicalTeamsYaml = path.join(os.homedir(), ".pi", "agent", "teams", "teams.yaml");
+  const globalDir = path.join(os.homedir(), ".pi", "agent", "agents");      // legacy agents dir (transition discovery)
+  const globalTeamsDir = path.join(os.homedir(), ".pi");                     // legacy teams.yaml home 1
+  const legacyGlobalTeamsDir = path.join(os.homedir(), ".pi", "agent");      // legacy teams.yaml home 2
   const projectDir = path.join(os.tmpdir(), "pi-teams-test-project-" + Date.now());
   const projectAgentsDir = path.join(projectDir, ".pi", "agents");
   const projectTeamsDir = path.join(projectDir, ".pi");
 
   // Store original files to restore later
   let originalGlobalAgents: string[] = [];
+  let originalCanonicalAgents = new Set<string>();
+  let originalCanonicalTeams: string | null = null;
   let originalGlobalTeams: string | null = null;
   let originalLegacyGlobalTeams: string | null = null;
 
@@ -284,6 +288,12 @@ describe("getAllAgentDefinitions and getAllPredefinedTeams", () => {
     }
     if (fs.existsSync(path.join(legacyGlobalTeamsDir, "teams.yaml"))) {
       originalLegacyGlobalTeams = fs.readFileSync(path.join(legacyGlobalTeamsDir, "teams.yaml"), "utf-8");
+    }
+    if (fs.existsSync(canonicalTeamsYaml)) {
+      originalCanonicalTeams = fs.readFileSync(canonicalTeamsYaml, "utf-8");
+    }
+    if (fs.existsSync(canonicalAgentsDir)) {
+      originalCanonicalAgents = new Set(fs.readdirSync(canonicalAgentsDir));
     }
   });
 
@@ -306,6 +316,21 @@ describe("getAllAgentDefinitions and getAllPredefinedTeams", () => {
     } else {
       fs.mkdirSync(legacyGlobalTeamsDir, { recursive: true });
       fs.writeFileSync(legacyGlobalTeamsPath, originalLegacyGlobalTeams);
+    }
+
+    if (originalCanonicalTeams === null) {
+      if (fs.existsSync(canonicalTeamsYaml)) fs.rmSync(canonicalTeamsYaml);
+    } else {
+      fs.mkdirSync(path.dirname(canonicalTeamsYaml), { recursive: true });
+      fs.writeFileSync(canonicalTeamsYaml, originalCanonicalTeams);
+    }
+
+    if (fs.existsSync(canonicalAgentsDir)) {
+      for (const file of fs.readdirSync(canonicalAgentsDir)) {
+        if (!originalCanonicalAgents.has(file)) {
+          fs.rmSync(path.join(canonicalAgentsDir, file));
+        }
+      }
     }
   });
 
@@ -353,9 +378,9 @@ custom:
     expect(result.find(t => t.name === "custom")?.agents).toEqual(["agent1", "agent2"]);
   });
 
-  it("reads global predefined teams from ~/.pi/teams.yaml", () => {
-    fs.mkdirSync(globalTeamsDir, { recursive: true });
-    fs.writeFileSync(path.join(globalTeamsDir, "teams.yaml"), `
+  it("reads global predefined teams from ~/.pi/agent/teams/teams.yaml", () => {
+    fs.mkdirSync(path.dirname(canonicalTeamsYaml), { recursive: true });
+    fs.writeFileSync(canonicalTeamsYaml, `
 root-global:
   - scout
 `);
@@ -366,11 +391,12 @@ root-global:
     expect(result.find(t => t.name === "root-global")?.agents).toEqual(["scout"]);
   });
 
-  it("falls back to legacy ~/.pi/agent/teams.yaml when needed", () => {
-    const globalTeamsPath = path.join(globalTeamsDir, "teams.yaml");
-    if (fs.existsSync(globalTeamsPath)) {
-      fs.rmSync(globalTeamsPath);
-    }
+  it("falls back to legacy ~/.pi/agent/teams.yaml and copy-migrates it", () => {
+    // Deterministic against the real machine: hide the other two locations,
+    // so the resolver must hit legacy home 2 (both restored by afterEach).
+    const legacy1 = path.join(globalTeamsDir, "teams.yaml");
+    if (fs.existsSync(legacy1)) fs.rmSync(legacy1);
+    if (fs.existsSync(canonicalTeamsYaml)) fs.rmSync(canonicalTeamsYaml);
 
     fs.mkdirSync(legacyGlobalTeamsDir, { recursive: true });
     fs.writeFileSync(path.join(legacyGlobalTeamsDir, "teams.yaml"), `
@@ -382,6 +408,8 @@ legacy-global:
 
     expect(result.find(t => t.name === "legacy-global")).toBeDefined();
     expect(result.find(t => t.name === "legacy-global")?.agents).toEqual(["scout"]);
+    // Copy-on-encounter: the legacy content now lives at the canonical path too.
+    expect(fs.existsSync(canonicalTeamsYaml)).toBe(true);
   });
 });
 
@@ -443,8 +471,8 @@ test-team:
 
 describe("saveTeamTemplate", () => {
   const rootPiDir = path.join(os.homedir(), ".pi");
-  const globalAgentsDir = path.join(rootPiDir, "agent", "agents");
-  const globalTeamsPath = path.join(rootPiDir, "teams.yaml");
+  const globalAgentsDir = path.join(rootPiDir, "agent", "teams", "agents");
+  const globalTeamsPath = path.join(rootPiDir, "agent", "teams", "teams.yaml");
   const projectDir = path.join(os.tmpdir(), "pi-teams-test-save-" + Date.now());
 
   let originalGlobalTeams: string | null = null;
@@ -484,7 +512,7 @@ describe("saveTeamTemplate", () => {
     }
   });
 
-  it("writes user-scoped teams to ~/.pi/teams.yaml and agents to ~/.pi/agent/agents", () => {
+  it("writes user-scoped teams to ~/.pi/agent/teams/teams.yaml and agents to ~/.pi/agent/teams/agents", () => {
     const result = saveTeamTemplate(
       {
         name: "audit-team",

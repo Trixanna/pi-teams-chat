@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import os from "node:os";
 import { ThinkingLevel } from "./models";
+import * as paths from "./paths";
 
 /**
  * Represents an agent definition from a .md file
@@ -179,12 +179,14 @@ export function getAllAgentDefinitions(projectDir?: string): AgentDefinition[] {
   const agents: AgentDefinition[] = [];
   const seenNames = new Set<string>();
 
-  // Global agent definitions
-  const globalDir = path.join(os.homedir(), ".pi", "agent", "agents");
-  for (const agent of discoverAgents(globalDir)) {
-    if (!seenNames.has(agent.name)) {
-      seenNames.add(agent.name);
-      agents.push(agent);
+  // Global agent definitions: canonical home is ~/.pi/agent/teams/agents/ (issue #1);
+  // the legacy ~/.pi/agent/agents dir is still discovered during the transition.
+  for (const globalDir of [paths.USER_AGENTS_DIR, paths.LEGACY_GLOBAL_AGENTS_DIR]) {
+    for (const agent of discoverAgents(globalDir)) {
+      if (!seenNames.has(agent.name)) {
+        seenNames.add(agent.name);
+        agents.push(agent);
+      }
     }
   }
 
@@ -216,18 +218,19 @@ export function getAllPredefinedTeams(projectDir?: string): PredefinedTeam[] {
   const teams: PredefinedTeam[] = [];
   const seenNames = new Set<string>();
 
-  // Global teams: prefer the documented ~/.pi/teams.yaml location,
-  // but still fall back to the legacy ~/.pi/agent/teams.yaml path.
-  const globalDirs = [
-    path.join(os.homedir(), ".pi"),
-    path.join(os.homedir(), ".pi", "agent"),
-  ];
-  for (const globalDir of globalDirs) {
-    for (const team of discoverTeams(globalDir)) {
-      if (!seenNames.has(team.name)) {
-        seenNames.add(team.name);
-        teams.push(team);
+  // Global teams: canonical ~/.pi/agent/teams/teams.yaml (issue #1) — the resolver
+  // copy-migrates legacy ~/.pi/teams.yaml / ~/.pi/agent/teams.yaml on first read.
+  const globalTeamsPath = paths.globalTeamsYamlPath();
+  if (fs.existsSync(globalTeamsPath)) {
+    try {
+      for (const team of parseTeamsYaml(fs.readFileSync(globalTeamsPath, "utf-8"))) {
+        if (!seenNames.has(team.name)) {
+          seenNames.add(team.name);
+          teams.push(team);
+        }
       }
+    } catch {
+      // Skip malformed global teams.yaml
     }
   }
 
@@ -404,11 +407,11 @@ export function saveTeamTemplate(
   // Determine output paths based on scope
   const agentsDir = options.scope === "project"
     ? path.join(options.projectDir || process.cwd(), ".pi", "agents")
-    : path.join(os.homedir(), ".pi", "agent", "agents");
+    : paths.USER_AGENTS_DIR;
 
   const teamsYamlPath = options.scope === "project"
     ? path.join(options.projectDir || process.cwd(), ".pi", "teams.yaml")
-    : path.join(os.homedir(), ".pi", "teams.yaml");
+    : paths.TEAMS_YAML;
 
   // Ensure agents directory exists
   if (!fs.existsSync(agentsDir)) {
@@ -442,10 +445,14 @@ export function saveTeamTemplate(
     savedAgents.push({ name: member.name, path: agentPath, existed });
   }
 
-  // Update teams.yaml
+  // Update teams.yaml (user scope: seed from canonical path — the resolver copies
+  // legacy content over on first read, so we never rewrite the legacy file)
   let teamsContent = "";
-  if (fs.existsSync(teamsYamlPath)) {
+  if (options.scope === "project" && fs.existsSync(teamsYamlPath)) {
     teamsContent = fs.readFileSync(teamsYamlPath, "utf-8");
+  } else if (options.scope === "user") {
+    const existing = paths.globalTeamsYamlPath();
+    if (fs.existsSync(existing)) teamsContent = fs.readFileSync(existing, "utf-8");
   }
 
   // Check if template already exists
@@ -471,7 +478,7 @@ export function saveTeamTemplate(
 }
 
 /**
- * List all runtime team configurations from ~/.pi/teams/
+ * List all runtime team configurations from ~/.pi/agent/teams/instances/
  */
 export function listRuntimeTeams(): Array<{
   name: string;
@@ -479,8 +486,8 @@ export function listRuntimeTeams(): Array<{
   memberCount: number;
   createdAt?: number;
 }> {
-  const teamsDir = path.join(os.homedir(), ".pi", "teams");
-  
+  const teamsDir = paths.TEAM_INSTANCES;
+
   if (!fs.existsSync(teamsDir)) {
     return [];
   }
@@ -492,24 +499,22 @@ export function listRuntimeTeams(): Array<{
     createdAt?: number;
   }> = [];
 
-  for (const teamDir of fs.readdirSync(teamsDir, { withFileTypes: true })) {
-    if (!teamDir.isDirectory()) continue;
+  for (const entry of fs.readdirSync(teamsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
 
-    const configFile = path.join(teamsDir.path || teamsDir.name, teamDir.name, "config.json");
-    const configPath = path.join(os.homedir(), ".pi", "teams", teamDir.name, "config.json");
-    
-    if (fs.existsSync(configPath)) {
-      try {
-        const config = JSON.parse(fs.readFileSync(configPath, "utf-8"));
-        teams.push({
-          name: config.name || teamDir.name,
-          description: config.description,
-          memberCount: (config.members || []).filter((m: any) => m.agentType === "teammate").length,
-          createdAt: config.createdAt,
-        });
-      } catch {
-        // Skip invalid config files
-      }
+    const configPath = paths.configPath(entry.name);
+    if (!fs.existsSync(configPath)) continue;
+
+    try {
+      const config = JSON.parse(fs.readFileSync(configPath, "utf-8"));
+      teams.push({
+        name: config.name || entry.name,
+        description: config.description,
+        memberCount: (config.members || []).filter((m: any) => m.agentType === "teammate").length,
+        createdAt: config.createdAt,
+      });
+    } catch {
+      // Skip invalid config files
     }
   }
 

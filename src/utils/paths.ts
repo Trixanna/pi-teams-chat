@@ -21,6 +21,8 @@ export const LEGACY_TASKS_DIR = path.join(PI_DIR, "tasks");
 export const LEGACY_TEAMS_YAML = path.join(PI_DIR, "teams.yaml");
 export const LEGACY_TEAMS_YAML_AGENT = path.join(AGENT_HOME, "teams.yaml");
 export const LEGACY_INBOX_DIR = path.join(PI_DIR, "inbox");
+// Old home of user-authored agent definitions (shared with pi's own global agents dir).
+export const LEGACY_GLOBAL_AGENTS_DIR = path.join(AGENT_HOME, "agents");
 
 let legacyWarned = false;
 function warnLegacy(kind: string, legacyPath: string) {
