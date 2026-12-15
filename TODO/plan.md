@@ -59,8 +59,8 @@
 - [x] 4.2 Agent header schema validation (validateAgentDefinition + REQUIRED_TEAM_TOOLS; enforced in getAgentDefinition — spawn + create_predefined_team fail fast with file + missing pieces; negative tests added)
 - [x] 4.3 Ship 7 default agents (`default-agents/*.md`) (scout/planner/builder/reviewer/documenter/tester/browser; required team tools + role tools; no model field per Decision 4; schema-clean test)
 - [x] 4.4 README: File Layout + End-User Migration (verbatim script) + caveats (File Layout table, verbatim mv script, 3 caveats, shipped-defaults table + teams.yaml agents_dir format)
-- [ ] 5.1 Live-machine install migration (mv script + wrapper + extension dir)
-- [ ] 6.1 Final verification + push
+- [x] 5.1 Live-machine install migration (mv script + wrapper + extension dir) (4 state strays moved to ~/.pi/agent/teams/; wrapper dir renamed pi-teams-coordinator -> pi-teams-chat with paths.ts + watchdog.py + tool strings + agents-dir reader + identity strings repointed, version.json/package.json renamed; legacy scanners in maintenance.ts keep old-layout purpose with fixed docstrings; snapshot readers dual-scan legacy ~/.pi/tasks; upstream npm pi-teams backed up to /tmp/pi-teams-upstream-backup-0.9.14 and replaced by symlink node_modules/pi-teams-chat -> this repo; user team-manager skill name refs updated; restart pi required to load)
+- [x] 6.1 Final verification + push (npm test 183/183 green; repo old-literal gate clean; wrapper paths.ts grep 0; ls gate shows teams.yaml tasks inbox instances agents; old strays gone; name gate only historical-doc hits; pushed)
 
 ## Phase 1 — State moves to `~/.pi/agent/teams/` (dual-read)
 
