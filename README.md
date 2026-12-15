@@ -143,9 +143,12 @@ Predefined teams let you define reusable team templates in a `teams.yaml` file. 
 
 ### Define Team Templates
 
-Create `~/.pi/teams.yaml` (global) or `.pi/teams.yaml` in your project:
+Create `~/.pi/agent/teams/teams.yaml` (global) or `.pi/teams.yaml` in your project:
 
 ```yaml
+# Optional: where user-authored agent definitions live (default shown)
+agents_dir: ~/.pi/agent/teams/agents/
+
 # Full development team
 full:
   - scout
@@ -169,19 +172,21 @@ research:
 frontend:
   - planner
   - builder
-  - bowser
+  - browser
 ```
 
 ### Define Agent Definitions
 
-Create agent definitions in `~/.pi/agent/agents/` (global) or `.pi/agents/` (project-local):
+Each entry resolves to an agent definition: `agents_dir/{name}.md` (from the `agents_dir:` key above, default `~/.pi/agent/teams/agents/`), falling back to `.pi/agents/{name}.md` in your project, then to the **shipped defaults** in `~/.pi/agent/extensions/pi-teams-chat/default-agents/`. User definitions override shipped ones.
+
+Create agent definitions in `~/.pi/agent/teams/agents/` (global) or `.pi/agents/` (project-local):
 
 **scout.md:**
 ```markdown
 ---
 name: scout
 description: Fast recon and codebase exploration
-tools: read,grep,find,ls
+tools: [send_message, read_inbox, task_list, task_read, task_update, task_submit_plan, read, grep, find, ls]
 ---
 You are a scout agent. Investigate the codebase quickly and report findings concisely. Do NOT modify any files. Focus on structure, patterns, and key entry points.
 ```
@@ -191,7 +196,7 @@ You are a scout agent. Investigate the codebase quickly and report findings conc
 ---
 name: builder
 description: Implementation specialist
-tools: read,write,edit,bash
+tools: [send_message, read_inbox, task_list, task_read, task_update, task_submit_plan, read, write, edit, bash]
 model: claude-agent-sdk/claude-sonnet-4-6
 thinking: medium
 ---
@@ -201,9 +206,27 @@ You are a builder agent. Implement code following the plan provided. Write clean
 **Agent Definition Fields:**
 - `name` (required): The agent's name
 - `description` (required): What the agent does
-- `tools` (optional): Comma or space-separated list of allowed tools
+- `tools` (required): YAML bracket list or comma-separated list. Must include the six team tools: `send_message`, `read_inbox`, `task_list`, `task_read`, `task_update`, `task_submit_plan`, plus role tools (`read`, `grep`, `find`, `ls`, `write`, `edit`, `bash`)
 - `model` (optional): Fully qualified model to use (e.g., `claude-agent-sdk/claude-sonnet-4-6`, `openai-codex/gpt-5.4`)
 - `thinking` (optional): Thinking level (`off`, `minimal`, `low`, `medium`, `high`)
+
+Definitions are validated on load: missing `name`/`description`, an empty body, or a missing required team tool fails fast with the file and the missing pieces.
+
+### Shipped Default Agents
+
+Seven ready-to-use agents ship with the extension in `~/.pi/agent/extensions/pi-teams-chat/default-agents/`, so they install and update with it. Copy any of them into your `agents_dir` and edit it to override:
+
+| Agent | Role |
+|---|---|
+| `scout` | Codebase exploration, recon |
+| `planner` | Architecture and task planning |
+| `builder` | Implementation and code changes |
+| `reviewer` | Code review and quality checks |
+| `documenter` | Documentation and reporting |
+| `tester` | Test creation and execution |
+| `browser` | Web research and scraping |
+
+They omit the `model` field so they run on your current active model; set one in your override to pin it.
 
 ### Use Predefined Teams
 
@@ -253,7 +276,7 @@ See which teams you have that can be saved:
 
 This creates:
 - Agent definition files in `~/.pi/agent/agents/` for each teammate
-- Updates `~/.pi/teams.yaml` with the new template
+- Updates `~/.pi/agent/teams/teams.yaml` with the new template
 
 ### Save to Project-Local Scope
 

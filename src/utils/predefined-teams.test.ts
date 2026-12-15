@@ -4,6 +4,7 @@ import path from "node:path";
 import os from "node:os";
 import {
   parseAgentFrontmatter,
+  defaultAgentsDir,
   parseTeamsYaml,
   parseTeamsYamlDetailed,
   getUserAgentsDir,
@@ -445,6 +446,15 @@ full:
     expect(problems).toContain("missing description");
     expect(problems).toContain("empty prompt body");
     expect(problems.join("; ")).toContain("missing required tools: read_inbox, task_list, task_read, task_update, task_submit_plan");
+  });
+
+  it("ships the 7 default agents and they all pass the header schema", () => {
+    const expected = ["scout", "planner", "builder", "reviewer", "documenter", "tester", "browser"];
+    const shipped = discoverAgents(defaultAgentsDir());
+    expect(shipped.map((a) => a.name).sort()).toEqual(expected.sort());
+    for (const agent of shipped) {
+      expect(validateAgentDefinition(agent), `${agent.name} must validate clean: ${validateAgentDefinition(agent).join("; ")}`).toEqual([]);
+    }
   });
 });
 
