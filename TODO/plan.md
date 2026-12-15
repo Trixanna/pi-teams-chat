@@ -24,7 +24,7 @@
 
 ## Decisions (adopted — do not ask, proceed with these)
 
-1. Dual-read transition: read new path first, fall back to old path, warn once per session (doc "Backward Compatibility"); writes ALWAYS go to the new path. (rejected: hard cutover — data loss risk for unmigrated installs)
+1. Dual-read transition: read new path first, fall back to old path, warn once per session (doc "Backward Compatibility"); writes ALWAYS go to the new path. Implemented as copy-on-encounter (legacy content is copied once into the canonical location, then the canonical path always wins) — compliant with the doc's rules (new-first, never write old, warn once) and prevents split-state mid-transition. (rejected: hard cutover — data loss risk for unmigrated installs)
 2. Work directly on `main`, commit per task, push at phase gates. (rejected: feature branch — solo maintainer, tests gate each task)
 3. This round includes migrating the live machine: the 4 `mv` moves, wrapper dir rename, wrapper `lib/paths.ts` update, and extension dir rename. (rejected: repo-only — user explicitly chose "Repo + install migration")
 4. Shipped default agents omit the `model:` field so they inherit the team default / current model (PR #21 requires fully-qualified `provider/model`; hardcoding `claude-sonnet-4` would fail validation on installs without that provider). (rejected: ship example models — breaks validation per PR #21)
@@ -45,9 +45,9 @@
 
 ## Progress
 
-- [ ] 1.1 Paths module: new constants + dual-read resolver + deprecation warning
-- [ ] 1.2 tasks.ts + tests moved to `~/.pi/agent/teams/tasks/`
-- [ ] 1.3 messaging.ts + tests → `instances/{team}/inboxes/` + shared `inbox/`
+- [x] 1.1 Paths module: new constants + dual-read resolver + deprecation warning
+- [x] 1.2 tasks.ts + tests moved to `~/.pi/agent/teams/tasks/` (no code change needed — builders centralized in paths.ts; canonical-path assertions live in paths.test.ts)
+- [x] 1.3 messaging.ts + tests → `instances/{team}/inboxes/` + shared `inbox/` (inboxPath derives from teamDir → canonical instances path; shared `inbox/` gets constant + ensureDirs — repo code never touches it, it belongs to the installed wrapper)
 - [ ] 1.4 predefined-teams.ts: teams.yaml + agents_dir location, fallback reads
 - [ ] 1.5 Full literal sweep + shutdown-wipe target = `instances/{team}` only (invariant test)
 - [ ] 2.1 package.json rename + repo refs
@@ -175,4 +175,5 @@
 
 ## Blockers
 
-(none yet)
+- Observed once during Task 1.1 (first full-suite run): a single unrelated failure in the concurrency-test family, unreproduced across 3 consecutive full-suite runs — pre-existing flake, not introduced by the layout change.
+- Doc §3's `task_save_snapshot` / `list_snapshots` / `tasks_restore` / `restore_team` help strings live in the installed wrapper extension (~/.pi/agent/extensions/…), NOT in this repo — their regeneration moves to Phase 5 (wrapper update). Repo-side Task 2.2 covers only path strings this repo advertises (cleanup_agent_sessions, list_runtime_teams descriptions).
