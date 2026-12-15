@@ -134,7 +134,7 @@ function requireQualifiedKnownModel(
  */
 function findLeadTeamForSession(): string | null {
   try {
-    const teamsDir = paths.TEAMS_DIR;
+    const teamsDir = paths.TEAM_INSTANCES;
     if (!fs.existsSync(teamsDir)) return null;
 
     for (const teamDir of fs.readdirSync(teamsDir)) {
@@ -249,13 +249,13 @@ function cleanupStaleTeam(teamName: string, terminal: any): boolean {
 }
 
 /**
- * Clean up orphaned agent session folders from ~/.pi/agent/teams/
- * These are created by the pi core system when agents are spawned.
- * We remove folders that are older than 24 hours to avoid deleting active sessions.
- * Returns the number of folders cleaned up.
+ * Clean up orphaned team instance folders from ~/.pi/agent/teams/instances/
+ * These are created when teams are spawned. Only directories containing a
+ * config.json are touched — the reserved entries (teams.yaml, tasks/, inbox/,
+ * agents/) are never scanned. Returns the number of folders cleaned up.
  */
 function cleanupAgentSessionFolders(maxAgeMs: number = 24 * 60 * 60 * 1000): number {
-  const agentTeamsDir = path.join(os.homedir(), ".pi", "agent", "teams");
+  const agentTeamsDir = paths.TEAM_INSTANCES;
   if (!fs.existsSync(agentTeamsDir)) return 0;
 
   let cleaned = 0;
@@ -915,8 +915,8 @@ export default function (pi: ExtensionAPI) {
           await killTeammate(teamName, member);
         }
         const dir = paths.teamDir(teamName);
-        const tasksDir = paths.taskDir(teamName);
-        if (fs.existsSync(tasksDir)) fs.rmSync(tasksDir, { recursive: true });
+        // Wipe target is instances/{team} ONLY (issue #1): task files, snapshots
+        // and state backups under tasks/ survive shutdown for restore_team.
         if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true });
 
         // Clean up orphaned agent session folders (older than 1 hour)
@@ -938,7 +938,7 @@ export default function (pi: ExtensionAPI) {
   pi.registerTool({
     name: "cleanup_agent_sessions",
     label: "Cleanup Agent Sessions",
-    description: "Clean up orphaned agent session folders from ~/.pi/agent/teams/ that are older than a specified age.",
+    description: "Clean up orphaned team instance folders from ~/.pi/agent/teams/instances/ that are older than a specified age.",
     parameters: Type.Object({
       max_age_hours: Type.Optional(Type.Number()),
     }),
@@ -1283,7 +1283,7 @@ export default function (pi: ExtensionAPI) {
       team_name: Type.String({ description: "Name of the runtime team to save" }),
       template_name: Type.String({ description: "Name for the template (e.g., 'modularization', 'frontend-team')" }),
       description: Type.Optional(Type.String({ description: "Description for the template" })),
-      scope: Type.Optional(StringEnum(["user", "project"], { description: "Where to save: 'user' for global (~/.pi), 'project' for project-local (.pi). Defaults to 'user'." })),
+      scope: Type.Optional(StringEnum(["user", "project"], { description: "Where to save: 'user' for global (~/.pi/agent/teams), 'project' for project-local (.pi). Defaults to 'user'." })),
     }),
     async execute(toolCallId, params: any, signal, onUpdate, ctx) {
       const teamName = params.team_name;
@@ -1461,7 +1461,7 @@ You can now use this template with:
   pi.registerTool({
     name: "list_runtime_teams",
     label: "List Runtime Teams",
-    description: "List all runtime team configurations that can be saved as templates. These are active or saved teams from ~/.pi/teams/.",
+    description: "List all runtime team configurations that can be saved as templates. These are active or saved teams from ~/.pi/agent/teams/instances/.",
     parameters: Type.Object({}),
     async execute(toolCallId, params: any, signal, onUpdate, ctx) {
       const runtimeTeams = predefined.listRuntimeTeams();
