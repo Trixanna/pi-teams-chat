@@ -1,10 +1,10 @@
 {
-  "name": "pi-teams",
+  "name": "pi-teams-chat",
   "version": "0.9.14",
-  "description": "Agent teams for pi, ported from claude-code-teams-mcp",
+  "description": "Agent teams for pi \u2014 active continuation of burggraf/pi-teams (MIT), renamed pi-teams-chat",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/burggraf/pi-teams.git"
+    "url": "git+https://github.com/Trixanna/pi-teams-chat.git"
   },
   "author": "Mark Burggraf",
   "license": "MIT",
@@ -31,7 +31,8 @@
     "skills",
     "src",
     "package.json",
-    "README.md"
+    "README.md",
+    "default-agents"
   ],
   "dependencies": {
     "uuid": "^11.1.0"
@@ -41,13 +42,14 @@
     "@sinclair/typebox": "*"
   },
   "pi": {
-    "image": "https://raw.githubusercontent.com/burggraf/pi-teams/main/pi-team-in-action.png",
+    "image": "https://raw.githubusercontent.com/Trixanna/pi-teams-chat/main/pi-team-in-action.png",
     "extensions": [
       "extensions/index.ts"
     ],
     "skills": [
       "skills"
-    ]
+    ],
+    "files": []
   },
   "devDependencies": {
     "@types/node": "^25.3.0",

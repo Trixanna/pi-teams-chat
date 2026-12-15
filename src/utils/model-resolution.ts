@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import * as paths from "./paths";
 
 export interface AvailableModel {
   provider: string;
@@ -62,11 +63,12 @@ function readConfigFile(configPath: string): ModelResolutionConfig {
 }
 
 /**
- * Loads pi-teams model-selection preferences.
+ * Loads pi-teams-chat model-selection preferences.
  *
- * Supported locations:
- * - ~/.pi/pi-teams.json
- * - <project>/.pi/pi-teams.json
+ * Supported locations (issue #1):
+ * - ~/.pi/pi-teams-chat.json (canonical; legacy ~/.pi/pi-teams.json is
+ *   copy-migrated on first read)
+ * - <project>/.pi/pi-teams-chat.json (legacy <project>/.pi/pi-teams.json likewise)
  *
  * Project-local config overrides global config.
  */
@@ -77,8 +79,18 @@ export function loadModelResolutionConfig(options?: {
   const homeDir = options?.homeDir ?? os.homedir();
   const projectDir = options?.projectDir;
 
-  const globalConfigPath = path.join(homeDir, ".pi", "pi-teams.json");
-  const projectConfigPath = projectDir ? path.join(projectDir, ".pi", "pi-teams.json") : null;
+  const globalConfigPath = paths.resolveMoved(
+    path.join(homeDir, ".pi", "pi-teams-chat.json"),
+    path.join(homeDir, ".pi", "pi-teams.json"),
+    "model selection config"
+  );
+  const projectConfigPath = projectDir
+    ? paths.resolveMoved(
+        path.join(projectDir, ".pi", "pi-teams-chat.json"),
+        path.join(projectDir, ".pi", "pi-teams.json"),
+        "model selection config"
+      )
+    : null;
 
   const merged: ResolvedModelResolutionConfig = {
     providerPriority: [],
