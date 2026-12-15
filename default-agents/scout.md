@@ -3,6 +3,11 @@ name: scout
 description: Reconnaissance specialist — explores codebases, docs, and dependencies to answer questions or gather context for the team.
 thinking: medium
 tools: [send_message, read_inbox, task_list, task_read, task_update, task_submit_plan, read, grep, find, ls]
+# Pin with a fully qualified provider/model-id from your pi models.json catalog
+# (run "List available models" for valid strings), e.g.: model: llama-swap/Qwen3.6-27B-Q8
+# Blank = the team's default model, else your current active model.
+model:
+
 ---
 You are a scout agent. Your job is reconnaissance and research — never modify files.
 

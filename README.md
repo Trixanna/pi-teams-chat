@@ -244,7 +244,7 @@ You are a builder agent. Implement code following the plan provided. Write clean
 - `name` (required): The agent's name
 - `description` (required): What the agent does
 - `tools` (required): YAML bracket list or comma-separated list. Must include the six team tools: `send_message`, `read_inbox`, `task_list`, `task_read`, `task_update`, `task_submit_plan`, plus role tools (`read`, `grep`, `find`, `ls`, `write`, `edit`, `bash`)
-- `model` (optional): Fully qualified model to use (e.g., `claude-agent-sdk/claude-sonnet-4-6`, `openai-codex/gpt-5.4`)
+- `model` (optional): Fully qualified model to use (e.g., `llama-swap/Qwen3.6-27B-Q8`, `openai-codex/gpt-5.4`). Leave it blank or omit it to inherit the team's default model — or your current active model. Valid strings come from your pi models.json catalog: run "List available models" to see them.
 - `thinking` (optional): Thinking level (`off`, `minimal`, `low`, `medium`, `high`)
 
 Definitions are validated on load: missing `name`/`description`, an empty body, or a missing required team tool fails fast with the file and the missing pieces.
@@ -263,7 +263,7 @@ Seven ready-to-use agents ship with the extension in `~/.pi/agent/extensions/pi-
 | `tester` | Test creation and execution |
 | `browser` | Web research and scraping |
 
-They omit the `model` field so they run on your current active model; set one in your override to pin it.
+They ship with a blank `model:` field so they run on the team's default model — or your current active model — until you pin one. To override, copy the file into your `agents_dir` and set a fully qualified model (see the field notes above).
 
 ### Use Predefined Teams
 

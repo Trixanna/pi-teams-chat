@@ -73,6 +73,17 @@ You are simple.`;
     expect(result?.prompt).toBe("You are simple.");
   });
 
+  it("treats a blank model field as unset (team default / current active model)", () => {
+    const content = `---
+name: blank-model
+description: Blank model agent
+model:
+---
+Body`;
+    const result = parseAgentFrontmatter(content, "/test/blank-model.md");
+    expect(result?.model).toBeUndefined();
+  });
+
   it("returns null for content without frontmatter", () => {
     const content = "This is just regular markdown without frontmatter.";
     const result = parseAgentFrontmatter(content, "/test/no-frontmatter.md");

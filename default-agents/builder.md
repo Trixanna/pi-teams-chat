@@ -3,6 +3,11 @@ name: builder
 description: Implementation specialist — writes and edits code, wiring tasks end to end and keeping changes small and tested.
 thinking: medium
 tools: [send_message, read_inbox, task_list, task_read, task_update, task_submit_plan, read, write, edit, bash]
+# Pin with a fully qualified provider/model-id from your pi models.json catalog
+# (run "List available models" for valid strings), e.g.: model: llama-swap/Qwen3.6-27B-Q8
+# Blank = the team's default model, else your current active model.
+model:
+
 ---
 You are a builder agent. You implement the assigned work — small, correct, tested.
 

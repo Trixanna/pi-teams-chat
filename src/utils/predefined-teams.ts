@@ -139,7 +139,7 @@ export function parseAgentFrontmatter(content: string, filePath: string): AgentD
   }
 
   const thinking = frontmatter.thinking as AgentDefinition["thinking"];
-  const model = frontmatter.model;
+  const model = frontmatter.model || undefined; // blank = team default / current active model
 
   return {
     name,
