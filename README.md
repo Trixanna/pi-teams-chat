@@ -23,6 +23,43 @@ ln -s "$(pwd)/pi-teams-chat" ~/.pi/agent/extensions/pi-teams-chat
 
 Then restart pi. The extension loads from `~/.pi/agent/extensions/pi-teams-chat/`.
 
+## 📁 File Layout
+
+All team data lives under `~/.pi/agent/teams/` (extension code: `~/.pi/agent/extensions/pi-teams-chat/`):
+
+| Path | Contents |
+|---|---|
+| `~/.pi/agent/teams/teams.yaml` | Pre-configured team definitions |
+| `~/.pi/agent/teams/agents/` | User-authored agent definition files (`.md`) |
+| `~/.pi/agent/teams/tasks/{teamName}/` | Individual task files (`{id}.json`) |
+| `~/.pi/agent/teams/tasks/{teamName}-snapshot.json` | Task list snapshot (survives shutdown) |
+| `~/.pi/agent/teams/tasks/{teamName}-state.json` | Full team state backup (survives shutdown) |
+| `~/.pi/agent/teams/instances/{teamName}/config.json` | Team configuration |
+| `~/.pi/agent/teams/instances/{teamName}/inboxes/` | Agent message inboxes |
+| `~/.pi/agent/teams/instances/{teamName}/runtime/` | Agent runtime status |
+| `~/.pi/agent/teams/inbox/` | Shared inbox directory |
+
+## 🚚 Upgrading from pi-teams (breaking change)
+
+Every install relocates: state moves from four top-level `~/.pi` strays into the pi.dev hierarchy. Run this once, **before** upgrading the extension:
+
+```bash
+# Move pi-teams-chat state into the pi.dev hierarchy (run once, before upgrading the extension)
+mkdir -p ~/.pi/agent/teams
+mv ~/.pi/teams.yaml ~/.pi/agent/teams/teams.yaml
+mv ~/.pi/tasks    ~/.pi/agent/teams/tasks
+mv ~/.pi/teams    ~/.pi/agent/teams/instances
+mv ~/.pi/inbox    ~/.pi/agent/teams/inbox
+
+# Rename the extension directory (local wrapper install)
+mv ~/.pi/agent/extensions/pi-teams-coordinator ~/.pi/agent/extensions/pi-teams-chat
+```
+
+Caveats:
+- If `~/.pi/agent/tasks/` exists on a given install (agent guesses or another tool), move its team subdirs into `~/.pi/agent/teams/tasks/` as well.
+- Users who installed upstream `npm:pi-teams` must uninstall it and install this fork; upstream and fork state files share the same locations, so the state move above still applies.
+- During the transition the extension dual-reads old locations with a deprecation warning (copy-on-encounter), so a missed `mv` degrades to a warning rather than data loss.
+
 ## 🚀 Quick Start
 
 ```bash

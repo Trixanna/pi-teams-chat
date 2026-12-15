@@ -57,8 +57,8 @@
 - [x] 3.2 skills/teams.md File Layout section + `task_get` fix (doc's File Layout table added verbatim; task_get -> task_read)
 - [x] 4.1 teams.yaml groupings + `agents_dir` + default-agents fallback resolution (parseTeamsYamlDetailed captures agents_dir; getUserAgentsDir override; discovery order user > legacy > project > shipped defaults; tools parser now handles YAML bracket lists)
 - [x] 4.2 Agent header schema validation (validateAgentDefinition + REQUIRED_TEAM_TOOLS; enforced in getAgentDefinition — spawn + create_predefined_team fail fast with file + missing pieces; negative tests added)
-- [ ] 4.3 Ship 7 default agents (`default-agents/*.md`)
-- [ ] 4.4 README: File Layout + End-User Migration (verbatim script) + caveats
+- [x] 4.3 Ship 7 default agents (`default-agents/*.md`) (scout/planner/builder/reviewer/documenter/tester/browser; required team tools + role tools; no model field per Decision 4; schema-clean test)
+- [x] 4.4 README: File Layout + End-User Migration (verbatim script) + caveats (File Layout table, verbatim mv script, 3 caveats, shipped-defaults table + teams.yaml agents_dir format)
 - [ ] 5.1 Live-machine install migration (mv script + wrapper + extension dir)
 - [ ] 6.1 Final verification + push
 
