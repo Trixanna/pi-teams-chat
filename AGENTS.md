@@ -1,12 +1,12 @@
-# pi-teams: Agent Guide 🤖
+# pi-teams-chat: Agent Guide 🤖
 
-This guide explains how `pi-teams` transforms your single Pi agent into a coordinated team of specialists. It covers the roles, capabilities, and coordination patterns available to you as the **Team Lead**.
+This guide explains how `pi-teams-chat` transforms your single Pi agent into a coordinated team of specialists. It covers the roles, capabilities, and coordination patterns available to you as the **Team Lead**.
 
 ---
 
 ## 🎭 The Two Roles
 
-In a `pi-teams` environment, there are two distinct types of agents:
+In a `pi-teams-chat` environment, there are two distinct types of agents:
 
 ### 1. The Team Lead (You)
 The agent in your main terminal window. You are responsible for:
@@ -75,7 +75,7 @@ Use automated hooks to ensure standards.
 
 ---
 
-## 🛑 When to Use pi-teams
+## 🛑 When to Use pi-teams-chat
 - **Complex Projects**: Tasks that involve multiple files and logic layers.
 - **Research & Execution**: One agent researches while another implements.
 - **Parallel Testing**: Running different test suites in parallel.

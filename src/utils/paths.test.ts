@@ -5,7 +5,7 @@ import os from "node:os";
 import * as paths from "./paths";
 
 // Fixture root under tmpdir — never the real ~/.pi
-const fixtureRoot = path.join(os.tmpdir(), `pi-teams-paths-test-${process.pid}`);
+const fixtureRoot = path.join(os.tmpdir(), `pi-teams-chat-paths-test-${process.pid}`);
 
 function fixture(rel: string, content?: string) {
   const p = path.join(fixtureRoot, rel);

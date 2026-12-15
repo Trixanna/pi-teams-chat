@@ -343,7 +343,7 @@ export default function (pi: ExtensionAPI) {
         });
       }
       ctx.ui.notify(`Teammate: ${agentName} (Team: ${teamName})`, "info");
-      ctx.ui.setStatus("00-pi-teams", `[${agentName.toUpperCase()}]`);
+      ctx.ui.setStatus("00-pi-teams-chat", `[${agentName.toUpperCase()}]`);
 
       if (terminal) {
         const fullTitle = teamName ? `${teamName}: ${agentName}` : agentName;
@@ -384,7 +384,7 @@ export default function (pi: ExtensionAPI) {
       }
     } else if (teamName) {
       // Lead reconnecting to an existing team
-      ctx.ui.setStatus("pi-teams", `Lead @ ${teamName}`);
+      ctx.ui.setStatus("pi-teams-chat", `Lead @ ${teamName}`);
       startLeadInboxPolling();
     }
   });
@@ -482,7 +482,7 @@ export default function (pi: ExtensionAPI) {
       }
 
       if (state.providerPriority.length > 0) {
-        lines.push("", "Provider priority (from pi-teams config):");
+        lines.push("", "Provider priority (from pi-teams-chat config):");
         for (const provider of state.providerPriority) {
           lines.push(`- ${provider}`);
         }
@@ -559,13 +559,13 @@ export default function (pi: ExtensionAPI) {
   pi.registerTool({
     name: "spawn_teammate",
     label: "Spawn Teammate",
-    description: "Spawn a new teammate in a terminal pane or separate window. The model must be a fully qualified provider/model string from list_available_models. If omitted, pi-teams uses the team's default model, or else the current active model.",
+    description: "Spawn a new teammate in a terminal pane or separate window. The model must be a fully qualified provider/model string from list_available_models. If omitted, pi-teams-chat uses the team's default model, or else the current active model.",
     parameters: Type.Object({
       team_name: Type.String(),
       name: Type.String(),
       prompt: Type.String(),
       cwd: Type.String(),
-      model: Type.Optional(Type.String({ description: "Fully qualified model (provider/model). Use list_available_models first. If omitted, pi-teams uses the team's default model, or else the current active model." })),
+      model: Type.Optional(Type.String({ description: "Fully qualified model (provider/model). Use list_available_models first. If omitted, pi-teams-chat uses the team's default model, or else the current active model." })),
       thinking: Type.Optional(StringEnum(["off", "minimal", "low", "medium", "high", "xhigh"])),
 
       plan_mode_required: Type.Optional(Type.Boolean({ default: false })),

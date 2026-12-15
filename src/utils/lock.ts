@@ -1,4 +1,4 @@
-// Project: pi-teams
+// Project: pi-teams-chat
 import fs from "node:fs";
 import path from "node:path";
 

@@ -148,7 +148,7 @@ full:
 });
 
 describe("discoverAgents", () => {
-  const testDir = path.join(os.tmpdir(), "pi-teams-test-agents-" + Date.now());
+  const testDir = path.join(os.tmpdir(), "pi-teams-chat-test-agents-" + Date.now());
 
   beforeEach(() => {
     if (fs.existsSync(testDir)) {
@@ -220,7 +220,7 @@ Valid prompt`);
 });
 
 describe("discoverTeams", () => {
-  const testDir = path.join(os.tmpdir(), "pi-teams-test-teams-" + Date.now());
+  const testDir = path.join(os.tmpdir(), "pi-teams-chat-test-teams-" + Date.now());
 
   beforeEach(() => {
     if (fs.existsSync(testDir)) {
@@ -261,7 +261,7 @@ describe("getAllAgentDefinitions and getAllPredefinedTeams", () => {
   const globalDir = path.join(os.homedir(), ".pi", "agent", "agents");      // legacy agents dir (transition discovery)
   const globalTeamsDir = path.join(os.homedir(), ".pi");                     // legacy teams.yaml home 1
   const legacyGlobalTeamsDir = path.join(os.homedir(), ".pi", "agent");      // legacy teams.yaml home 2
-  const projectDir = path.join(os.tmpdir(), "pi-teams-test-project-" + Date.now());
+  const projectDir = path.join(os.tmpdir(), "pi-teams-chat-test-project-" + Date.now());
   const projectAgentsDir = path.join(projectDir, ".pi", "agents");
   const projectTeamsDir = path.join(projectDir, ".pi");
 
@@ -414,7 +414,7 @@ legacy-global:
 });
 
 describe("getAgentDefinition and getPredefinedTeam", () => {
-  const projectDir = path.join(os.tmpdir(), "pi-teams-test-get-" + Date.now());
+  const projectDir = path.join(os.tmpdir(), "pi-teams-chat-test-get-" + Date.now());
   const projectAgentsDir = path.join(projectDir, ".pi", "agents");
   const projectTeamsDir = path.join(projectDir, ".pi");
 
@@ -473,7 +473,7 @@ describe("saveTeamTemplate", () => {
   const rootPiDir = path.join(os.homedir(), ".pi");
   const globalAgentsDir = path.join(rootPiDir, "agent", "teams", "agents");
   const globalTeamsPath = path.join(rootPiDir, "agent", "teams", "teams.yaml");
-  const projectDir = path.join(os.tmpdir(), "pi-teams-test-save-" + Date.now());
+  const projectDir = path.join(os.tmpdir(), "pi-teams-chat-test-save-" + Date.now());
 
   let originalGlobalTeams: string | null = null;
   let originalAgentFiles = new Set<string>();

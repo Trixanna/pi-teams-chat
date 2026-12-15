@@ -1,22 +1,27 @@
-# pi-teams 🚀
+# pi-teams-chat 🚀
 
-**pi-teams** turns your single Pi agent into a coordinated software engineering team. It allows you to spawn multiple "Teammate" agents in separate terminal panes that work autonomously, communicate with each other, and manage a shared task board—all mediated through tmux, Zellij, iTerm2, WezTerm, or Windows Terminal.
+> Active continuation of [`burggraf/pi-teams`](https://github.com/burggraf/pi-teams) (MIT, upstream appears abandoned). Maintained as **pi-teams-chat**.
 
-### 🖥️ pi-teams in Action
+**pi-teams-chat** turns your single Pi agent into a coordinated software engineering team. It allows you to spawn multiple "Teammate" agents in separate terminal panes that work autonomously, communicate with each other, and manage a shared task board—all mediated through tmux, Zellij, iTerm2, WezTerm, or Windows Terminal.
+
+### 🖥️ pi-teams-chat in Action
 
 | iTerm2 | tmux | Zellij |
 | :---: | :---: | :---: |
-| <a href="iTerm2.png"><img src="iTerm2.png" width="300" alt="pi-teams in iTerm2"></a> | <a href="tmux.png"><img src="tmux.png" width="300" alt="pi-teams in tmux"></a> | <a href="zellij.png"><img src="zellij.png" width="300" alt="pi-teams in Zellij"></a> |
+| <a href="iTerm2.png"><img src="iTerm2.png" width="300" alt="pi-teams-chat in iTerm2"></a> | <a href="tmux.png"><img src="tmux.png" width="300" alt="pi-teams-chat in tmux"></a> | <a href="zellij.png"><img src="zellij.png" width="300" alt="pi-teams-chat in Zellij"></a> |
 
 *Also works with **WezTerm** and **Windows Terminal** (cross-platform support)*
 
 ## 🛠 Installation
 
-Open your Pi terminal and type:
+Maintained as a local fork (not published to npm). Install from source:
 
 ```bash
-pi install npm:pi-teams
+git clone https://github.com/Trixanna/pi-teams-chat.git
+ln -s "$(pwd)/pi-teams-chat" ~/.pi/agent/extensions/pi-teams-chat
 ```
+
+Then restart pi. The extension loads from `~/.pi/agent/extensions/pi-teams-chat/`.
 
 ## 🚀 Quick Start
 
@@ -89,13 +94,13 @@ pi install npm:pi-teams
 > **You:** "List available models for team creation, then spawn a teammate named 'architect-bot' using 'openai-codex/gpt-5.4' with 'high' thinking level for deep reasoning."
 
 **Explicit model selection:**
-pi-teams does **not** auto-resolve bare model names like `gpt-5` or `haiku`.
+pi-teams-chat does **not** auto-resolve bare model names like `gpt-5` or `haiku`.
 When creating a new team or spawning teammates, use `list_available_models` first and then pass a fully qualified `provider/model` string.
 
-If you provide a model that is not fully qualified or not available, pi-teams will fail fast and ask you to choose a valid model.
+If you provide a model that is not fully qualified or not available, pi-teams-chat will fail fast and ask you to choose a valid model.
 
 **Configuring model-list ordering:**
-You can customize the order shown by `list_available_models` globally with `~/.pi/pi-teams.json` or per-project with `.pi/pi-teams.json`.
+You can customize the order shown by `list_available_models` globally with `~/.pi/pi-teams-chat.json` or per-project with `.pi/pi-teams-chat.json`.
 Project-local config overrides global config.
 
 ```json
@@ -124,7 +129,7 @@ Teammates in `planning` mode will use `task_submit_plan`. As the lead, review th
 > **You:** "We're done. Shut down the team and close the panes."
 
 **Automatic Cleanup:**
-When you shut down a team, pi-teams automatically cleans up orphaned agent session folders from `~/.pi/agent/teams/` that are older than 1 hour. This prevents accumulation of stale session data over time.
+When you shut down a team, pi-teams-chat automatically cleans up orphaned agent session folders from `~/.pi/agent/teams/` that are older than 1 hour. This prevents accumulation of stale session data over time.
 
 **Manual Cleanup:**
 If you need to clean up agent sessions without shutting down a team, or want to use a different age threshold:
@@ -273,7 +278,7 @@ Once saved, use it just like any predefined team:
 
 ## 🪟 Terminal Requirements
 
-To show multiple agents on one screen, **pi-teams** requires a way to manage terminal panes. It supports **tmux**, **Zellij**, **iTerm2**, **WezTerm**, and **Windows Terminal**.
+To show multiple agents on one screen, **pi-teams-chat** requires a way to manage terminal panes. It supports **tmux**, **Zellij**, **iTerm2**, **WezTerm**, and **Windows Terminal**.
 
 ### Option 1: tmux (Recommended)
 
@@ -289,11 +294,11 @@ pi   # Start pi inside tmux
 
 ### Option 2: Zellij
 
-Simply start `pi` inside a Zellij session. **pi-teams** will detect it via the `ZELLIJ` environment variable and use `zellij run` to spawn teammates in new panes.
+Simply start `pi` inside a Zellij session. **pi-teams-chat** will detect it via the `ZELLIJ` environment variable and use `zellij run` to spawn teammates in new panes.
 
 ### Option 3: iTerm2 (macOS)
 
-If you are using **iTerm2** on macOS and are *not* inside tmux or Zellij, **pi-teams** can manage your team in two ways:
+If you are using **iTerm2** on macOS and are *not* inside tmux or Zellij, **pi-teams-chat** can manage your team in two ways:
 1. **Panes (Default)**: Automatically split your current window into an optimized layout.
 2. **Windows**: Create true separate OS windows for each agent.
 
@@ -344,7 +349,7 @@ Or start pi directly from Windows Terminal with new window:
 wt -- pwsh -c "pi"
 ```
 
-**Note:** On Windows, pi-teams uses PowerShell for command execution. Make sure `pi` is in your PATH. If you installed pi via npm and Node.js, verify both are accessible from PowerShell.
+**Note:** On Windows, pi-teams-chat uses PowerShell for command execution. Make sure `pi` is in your PATH. If you installed pi via npm and Node.js, verify both are accessible from PowerShell.
 
 ## 📜 Credits & Attribution
 

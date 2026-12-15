@@ -10,7 +10,7 @@
  *
  * Patterns and JSON-envelope handling are inspired by @ogulcancelik/pi-herdr
  * (MIT). That extension exposes herdr as an LLM tool; this adapter calls
- * the same CLI programmatically for pi-teams' spawn_teammate flow.
+ * the same CLI programmatically for pi-teams-chat' spawn_teammate flow.
  */
 import { TerminalAdapter, SpawnOptions, execCommand } from "../utils/terminal-adapter";
 

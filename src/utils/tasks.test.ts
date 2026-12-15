@@ -1,4 +1,4 @@
-// Project: pi-teams
+// Project: pi-teams-chat
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -8,7 +8,7 @@ import * as paths from "./paths";
 import * as teams from "./teams";
 
 // Mock the paths to use a temporary directory
-const testDir = path.join(os.tmpdir(), "pi-teams-test-" + Date.now());
+const testDir = path.join(os.tmpdir(), "pi-teams-chat-test-" + Date.now());
 
 describe("Tasks Utilities", () => {
   beforeEach(() => {

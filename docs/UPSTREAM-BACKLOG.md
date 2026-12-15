@@ -38,7 +38,7 @@ thanks
 
 ## Problem
 
-`pi-teams@0.9.14` still references the old `@mariozechner/pi-coding-agent` namespace in its peer dependencies. The Pi ecosystem has migrated to `@earendil-works/pi-coding-agent`. This causes conflicts when installing alongside packages that already use the new namespace.
+`pi-teams-chat@0.9.14` still references the old `@mariozechner/pi-coding-agent` namespace in its peer dependencies. The Pi ecosystem has migrated to `@earendil-works/pi-coding-agent`. This causes conflicts when installing alongside packages that already use the new namespace.
 
 ## Current peer dependencies
 
@@ -69,7 +69,7 @@ The `@mariozechner/pi-coding-agent` package is deprecated. Other Pi extensions h
 ## Environment
 
 - pi-coding-agent: 0.75.4 (@earendil-works namespace)
-- pi-teams: 0.9.14
+- pi-teams-chat: 0.9.14
 
 
 ## Closed issues (reference)
@@ -156,7 +156,7 @@ I didn't test this with standard node installations however.
 
 hey @burggraf 👋
 
-pi-teams is listed on awesome-cmux — here's how it currently appears:
+pi-teams-chat is listed on awesome-cmux — here's how it currently appears:
 
 > cmux `TerminalAdapter`: splits, liveness checks, workspace isolation
 
@@ -320,7 +320,7 @@ All 129 existing tests pass.
 - link: https://github.com/burggraf/pi-teams/pull/21
 
 ## Summary
-This PR replaces smart model resolution in `pi-teams` with a stricter, more explicit model-selection workflow.
+This PR replaces smart model resolution in `pi-teams-chat` with a stricter, more explicit model-selection workflow.
 
 The main changes are:
 - add `list_available_models` so the orchestrator can see real, currently available models from the pi runtime
@@ -331,7 +331,7 @@ The main changes are:
 - if a model is omitted, fall back to the current active model (or team default model when present)
 
 ## Why
-I ran into problems immediately while trying to use `pi-teams` in a normal workflow.
+I ran into problems immediately while trying to use `pi-teams-chat` in a normal workflow.
 
 In particular, ambiguous model names like `gpt-5` could end up resolving to providers the user did not intend, including providers that may cost money or fail due to missing auth. That made the old smart-resolution behavior feel too magical for a workflow that directly affects cost, reliability, and user expectations.
 
@@ -365,7 +365,7 @@ If this direction does not fit the project, that is completely fine — in that 
 
 ## Notes on implementation
 - available models now come from `ctx.modelRegistry.getAvailable()`
-- user preferences still come from pi settings (`defaultProvider`, `defaultModel`, `enabledModels`) and optional `pi-teams` config ordering
+- user preferences still come from pi settings (`defaultProvider`, `defaultModel`, `enabledModels`) and optional `pi-teams-chat` config ordering
 - the listing tool already sorts results with preferred models first
 - the omission/defa ...[truncated]
 
@@ -418,7 +418,7 @@ What:
 - 27 unit tests mocking the CLI; covers happy path, error envelopes, foreign pane-id filtering, and env-var quoting.
 
 Why:
-- herdr is the native terminal workspace manager for pi-coding-agent and is becoming the default surface for pi sessions. Without a dedicated adapter pi-teams falls back to iTerm2/tmux even when herdr is available, missing workspaces, tabs, and agent-aware status.
+- herdr is the native terminal workspace manager for pi-coding-agent and is becoming the default surface for pi sessions. Without a dedicated adapter pi-teams-chat falls back to iTerm2/tmux even when herdr is available, missing workspaces, tabs, and agent-aware status.
 - Shelling out to the CLI (same pattern as TmuxAdapter) avoids any dependency on pi-coding-agent exposing a new API and works today.
 
 CLI wrapper patterns (JSON envelope parsing, void vs structured commands) are inspired by @ogulcancelik/pi-herdr (MIT).
@@ -454,7 +454,7 @@ All 129 existing tests pass.
 
 ## Summary
 
-This PR fixes an intermittent `pi-teams` failure mode where a teammate appears `alive: true` but does not consume inbox messages during bootstrap.
+This PR fixes an intermittent `pi-teams-chat` failure mode where a teammate appears `alive: true` but does not consume inbox messages during bootstrap.
 
 The core issue is that `check_teammate` previously measured terminal process/pane liveness only, which can diverge from actual agent-loop readiness.
 
@@ -554,7 +554,7 @@ Fix tmux teammate spawning so new panes stay attached to the pane/window that or
 
 `TmuxAdapter.spawn()` currently runs `tmux split-window` without `-t`.
 
-When the active tmux client has switched to a different window, tmux resolves the split against that *current* client context instead of the pane where the pi-teams agent is running. This can cause teammates to appear in a different tmux window than the one that requested them.
+When the active tmux client has switched to a different window, tmux resolves the split against that *current* client context instead of the pane where the pi-teams-chat agent is running. This can cause teammates to appear in a different tmux window than the one that requested them.
 
 ## Changes
 
@@ -579,7 +579,7 @@ Note:
 
 ## Problem
 
-The `CmuxAdapter` was implemented in `src/adapters/cmux-adapter.ts` but was never registered in the terminal registry, preventing pi-teams from working with the cmux terminal multiplexer.
+The `CmuxAdapter` was implemented in `src/adapters/cmux-adapter.ts` but was never registered in the terminal registry, preventing pi-teams-chat from working with the cmux terminal multiplexer.
 
 ## Solution
 
@@ -634,7 +634,7 @@ This keeps the existing behavior for script and binary installs, while avoiding 
 
 ## Testing
 - `npm test`
-- manual smoke test against a local `pi-teams` install in a Volta-based Pi environment:
+- manual smoke test against a local `pi-teams-chat` install in a Volta-based Pi environment:
   - before: teammate tabs opened and immediately failed with `node: bad option --model`
   - after: teammate started successfully, became healthy, and processed inbox messages normally
 
@@ -711,7 +711,7 @@ In practice, this looked like a schema/docs mismatch rather than a runtime limit
 
 ## Problem
 
-cmux's `new-split` does not support a `--command` flag — the argument is silently ignored, leaving spawned panes as empty shells. This means **all pi-teams teammate spawning under cmux is broken**: the split is created but no `pi` process ever starts inside it.
+cmux's `new-split` does not support a `--command` flag — the argument is silently ignored, leaving spawned panes as empty shells. This means **all pi-teams-chat teammate spawning under cmux is broken**: the split is created but no `pi` process ever starts inside it.
 
 Tested and confirmed: `cmux new-split right --command 'echo hello'` creates a pane that just sits at a shell prompt.
 
@@ -780,7 +780,7 @@ All 125 tests pass (13 test files), including the updated cmux adapter tests.
 
 ### Bug 1: iTerm2 setTitle renames wrong tab
 
-**Problem:** When using pi-teams inside iTerm2, the setTitle() method in iterm2-adapter.ts renames **whichever tab is currently focused** instead of the specific session where the teammate agent is running.
+**Problem:** When using pi-teams-chat inside iTerm2, the setTitle() method in iterm2-adapter.ts renames **whichever tab is currently focused** instead of the specific session where the teammate agent is running.
 
 Since setTitle() is called on session_start (with retries at 500ms, 2s, 5s) and on every turn_start, it continuously overwrites the titles of unrelated iTerm2 tabs.
 
@@ -817,7 +817,7 @@ Timeline:
 
 ## Summary
 
-Adds Herdr support to pi-teams through a new terminal adapter.
+Adds Herdr support to pi-teams-chat through a new terminal adapter.
 
 - Detects Herdr-managed panes via `HERDR_ENV`, `HERDR_SOCKET_PATH`, and `HERDR_PANE_ID`.
 - Spawns teammates with `herdr agent start`.

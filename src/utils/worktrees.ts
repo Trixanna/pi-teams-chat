@@ -2,7 +2,7 @@
  * Git Worktree Utilities
  *
  * Creates and manages git worktrees for team-based workflows.
- * Adapted from pi-cmux's git-core.ts for synchronous pi-teams usage.
+ * Adapted from pi-cmux's git-core.ts for synchronous pi-teams-chat usage.
  */
 
 import { spawnSync } from "node:child_process";

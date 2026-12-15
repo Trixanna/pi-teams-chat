@@ -32,7 +32,7 @@ export class WindowsAdapter implements TerminalAdapter {
    * We use os.tmpdir() which is reliable on Windows.
    */
   private getTempDir(): string {
-    const dir = path.join(os.tmpdir(), "pi-teams");
+    const dir = path.join(os.tmpdir(), "pi-teams-chat");
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }

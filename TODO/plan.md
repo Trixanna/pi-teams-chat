@@ -50,9 +50,9 @@
 - [x] 1.3 messaging.ts + tests → `instances/{team}/inboxes/` + shared `inbox/` (inboxPath derives from teamDir → canonical instances path; shared `inbox/` gets constant + ensureDirs — repo code never touches it, it belongs to the installed wrapper)
 - [x] 1.4 predefined-teams.ts: teams.yaml + agents_dir location, fallback reads (global yaml via paths.globalTeamsYamlPath copy-on-encounter; user agent defs → USER_AGENTS_DIR, legacy dir still discovered; format parsing unchanged until 4.1)
 - [x] 1.5 Full literal sweep + shutdown-wipe target = `instances/{team}` only (invariant test) (findLeadTeam + cleanup + shutdown now target TEAM_INSTANCES; shutdown no longer wipes tasks/ — snapshots+state survive for restore_team; wipe-target invariant asserted in paths.test.ts; zero old literals left outside paths.ts)
-- [ ] 2.1 package.json rename + repo refs
-- [ ] 2.2 Tool help strings regenerated to match code
-- [ ] 2.3 Name sweep: README / CHANGELOG / skill / spawn-prompt strings
+- [x] 2.1 package.json rename + repo refs (name/repo/image → Trixanna/pi-teams-chat; default-agents added to files[]; publish-to-npm.sh deleted — fork not on npm per doc)
+- [x] 2.2 Tool help strings regenerated to match code (cleanup_agent_sessions + list_runtime_teams descs updated in 1.5; save-as-template scope desc updated; model config file renamed to ~/.pi/pi-teams-chat.json with copy-on-encounter legacy fallback — snapshot/restore help strings live in the wrapper, Phase 5)
+- [x] 2.3 Name sweep: README / docs / skills / spawn-prompt strings / code comments / test fixtures (20 files; npm install ref replaced with git-clone + symlink install; CHANGELOG + docs/plans/ + docs/*-research* excluded as historical upstream artifacts — renaming would falsify history)
 - [ ] 3.1 Spawn system prompt documents task + instance paths
 - [ ] 3.2 skills/teams.md File Layout section + `task_get` fix
 - [ ] 4.1 teams.yaml groupings + `agents_dir` + default-agents fallback resolution
@@ -98,7 +98,7 @@
 
 ## Phase 2 — Rename sweep `pi-teams` → `pi-teams-chat`
 
-**Gate:** `npm test` + `grep -rniE 'pi-teams[^-]' src extensions skills package.json README.md --include='*'` shows only upstream-attribution/`pi-teams-chat` hits.
+**Gate:** `npm test` + `grep -rniE 'pi-teams[^-]' src extensions skills package.json README.md --include='*'` shows only upstream-attribution/`pi-teams-chat` hits. Historical artifacts (CHANGELOG.md, docs/plans/*, docs/*-research*) are exempt from the sweep — they document upstream history.
 
 ### Task 2.1: package.json
 **Steps:** `name` → `pi-teams-chat`; update `repository` to the fork; drop `npm:pi-teams` install refs; keep upstream attribution comment.

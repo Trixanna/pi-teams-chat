@@ -1,4 +1,4 @@
-# pi-teams Tool Reference
+# pi-teams-chat Tool Reference
 
 Complete documentation of all tools, parameters, and automated behavior.
 
@@ -23,12 +23,12 @@ Complete documentation of all tools, parameters, and automated behavior.
 
 List available fully qualified models for creating new teams and spawning new teammates.
 
-Use this tool before choosing a model. pi-teams expects fully qualified `provider/model` strings and rejects bare names like `gpt-5` or `haiku`.
+Use this tool before choosing a model. pi-teams-chat expects fully qualified `provider/model` strings and rejects bare names like `gpt-5` or `haiku`.
 
 **Returns**:
 - Available models, already sorted with preferred models first
 - Preferred models derived from pi settings
-- Provider priority from pi-teams config (if configured)
+- Provider priority from pi-teams-chat config (if configured)
 
 **Example**:
 ```javascript
@@ -458,7 +458,7 @@ This ensures teammates stay responsive to new tasks, messages, and task reassign
 
 ### Automated Hooks
 
-When a task's status changes to `completed`, pi-teams automatically executes:
+When a task's status changes to `completed`, pi-teams-chat automatically executes:
 
 `.pi/team-hooks/task_completed.sh`
 
@@ -515,7 +515,7 @@ Task is removed from the active task list. Still preserved in data history.
 
 ### Data Storage
 
-All pi-teams data is stored in your home directory under `~/.pi/`:
+All pi-teams-chat data is stored in your home directory under `~/.pi/`:
 
 ```
 ~/.pi/
@@ -598,8 +598,8 @@ All pi-teams data is stored in your home directory under `~/.pi/`:
 You can customize how `list_available_models` orders providers after preferred models are listed first.
 
 Supported config locations:
-- Global: `~/.pi/pi-teams.json`
-- Project-local: `.pi/pi-teams.json`
+- Global: `~/.pi/pi-teams-chat.json`
+- Project-local: `.pi/pi-teams-chat.json`
 
 Project-local config overrides global config.
 
@@ -622,7 +622,7 @@ Fields:
 
 ## Environment Variables
 
-pi-teams respects the following environment variables:
+pi-teams-chat respects the following environment variables:
 
 - `ZELLIJ`: Automatically detected when running inside Zellij. Enables Zellij pane management.
 - `TMUX`: Automatically detected when running inside tmux. Enables tmux pane management.
@@ -634,19 +634,19 @@ pi-teams respects the following environment variables:
 
 ### tmux Detection
 
-If the `TMUX` environment variable is set, pi-teams uses `tmux split-window` to create panes.
+If the `TMUX` environment variable is set, pi-teams-chat uses `tmux split-window` to create panes.
 
 **Layout**: Large lead pane on the left, teammates stacked on the right.
 
 ### Zellij Detection
 
-If the `ZELLIJ` environment variable is set, pi-teams uses `zellij run` to create panes.
+If the `ZELLIJ` environment variable is set, pi-teams-chat uses `zellij run` to create panes.
 
 **Layout**: Same as tmux - large lead pane on left, teammates on right.
 
 ### iTerm2 Detection
 
-If neither tmux nor Zellij is detected, and you're on macOS with iTerm2, pi-teams uses AppleScript to split the window.
+If neither tmux nor Zellij is detected, and you're on macOS with iTerm2, pi-teams-chat uses AppleScript to split the window.
 
 **Layout**: Same as tmux/Zellij - large lead pane on left, teammates on right.
 
@@ -661,7 +661,7 @@ If neither tmux nor Zellij is detected, and you're on macOS with iTerm2, pi-team
 
 ### Lock Files
 
-pi-teams uses lock files to prevent concurrent modifications:
+pi-teams-chat uses lock files to prevent concurrent modifications:
 
 ```
 ~/.pi/teams/<team-name>/.lock

@@ -1,6 +1,6 @@
-# pi-teams Usage Guide
+# pi-teams-chat Usage Guide
 
-This guide provides detailed examples, patterns, and best practices for using pi-teams.
+This guide provides detailed examples, patterns, and best practices for using pi-teams-chat.
 
 ## Table of Contents
 
@@ -331,13 +331,13 @@ Examples:
 - `claude-agent-sdk/claude-sonnet-4-6`
 - `kimi-coding/kimi-for-coding`
 
-pi-teams does not auto-resolve bare model names like `gpt-5` or `haiku` when creating new teams or spawning new teammates.
-If a model is not fully qualified or not available, pi-teams fails fast.
+pi-teams-chat does not auto-resolve bare model names like `gpt-5` or `haiku` when creating new teams or spawning new teammates.
+If a model is not fully qualified or not available, pi-teams-chat fails fast.
 
-If you want to control the order shown by `list_available_models`, add global or project-local pi-teams config:
+If you want to control the order shown by `list_available_models`, add global or project-local pi-teams-chat config:
 
-- Global: `~/.pi/pi-teams.json`
-- Project-local: `.pi/pi-teams.json`
+- Global: `~/.pi/pi-teams-chat.json`
+- Project-local: `.pi/pi-teams-chat.json`
 
 Example:
 
