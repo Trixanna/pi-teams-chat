@@ -53,8 +53,8 @@
 - [x] 2.1 package.json rename + repo refs (name/repo/image → Trixanna/pi-teams-chat; default-agents added to files[]; publish-to-npm.sh deleted — fork not on npm per doc)
 - [x] 2.2 Tool help strings regenerated to match code (cleanup_agent_sessions + list_runtime_teams descs updated in 1.5; save-as-template scope desc updated; model config file renamed to ~/.pi/pi-teams-chat.json with copy-on-encounter legacy fallback — snapshot/restore help strings live in the wrapper, Phase 5)
 - [x] 2.3 Name sweep: README / docs / skills / spawn-prompt strings / code comments / test fixtures (20 files; npm install ref replaced with git-clone + symlink install; CHANGELOG + docs/plans/ + docs/*-research* excluded as historical upstream artifacts — renaming would falsify history)
-- [ ] 3.1 Spawn system prompt documents task + instance paths
-- [ ] 3.2 skills/teams.md File Layout section + `task_get` fix
+- [x] 3.1 Spawn system prompt documents task + instance paths (teammate first-turn prompt now states tasks/ + instances/ locations + tool preference, verbatim from doc)
+- [x] 3.2 skills/teams.md File Layout section + `task_get` fix (doc's File Layout table added verbatim; task_get -> task_read)
 - [ ] 4.1 teams.yaml groupings + `agents_dir` + default-agents fallback resolution
 - [ ] 4.2 Agent header schema validation (name/description/prompt + required tools)
 - [ ] 4.3 Ship 7 default agents (`default-agents/*.md`)

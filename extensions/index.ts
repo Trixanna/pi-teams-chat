@@ -431,7 +431,7 @@ export default function (pi: ExtensionAPI) {
       }
 
       return {
-        systemPrompt: event.systemPrompt + `\n\nYou are teammate '${agentName}' on team '${teamName}'.\nYour lead is 'team-lead'.${modelInfo}\nStart by calling read_inbox(team_name="${teamName}") to get your initial instructions.`,
+        systemPrompt: event.systemPrompt + `\n\nYou are teammate '${agentName}' on team '${teamName}'.\nYour lead is 'team-lead'.${modelInfo}\nStart by calling read_inbox(team_name="${teamName}") to get your initial instructions.\n\nTask files for this team are stored at ~/.pi/agent/teams/tasks/${teamName}/.\nTeam runtime state (config, inboxes, runtime) lives at ~/.pi/agent/teams/instances/${teamName}/.\nUse task_list, task_read, and task_update tools to manage them.`,
       };
     }
   });

@@ -6,6 +6,22 @@ description: Coordinate multiple agents working on a project using shared task l
 
 Coordinate multiple agents working on a project using shared task lists and messaging via **tmux** or **Zellij**.
 
+## File Layout
+
+All team data lives under `~/.pi/agent/teams/` (extension code: `~/.pi/agent/extensions/pi-teams-chat/`):
+
+| Path | Contents |
+|---|---|
+| `~/.pi/agent/teams/teams.yaml` | Pre-configured team definitions |
+| `~/.pi/agent/teams/agents/` | User-authored agent definition files (`.md`) |
+| `~/.pi/agent/teams/tasks/{teamName}/` | Individual task files (`{id}.json`) |
+| `~/.pi/agent/teams/tasks/{teamName}-snapshot.json` | Task list snapshot (survives shutdown) |
+| `~/.pi/agent/teams/tasks/{teamName}-state.json` | Full team state backup (survives shutdown) |
+| `~/.pi/agent/teams/instances/{teamName}/config.json` | Team configuration |
+| `~/.pi/agent/teams/instances/{teamName}/inboxes/` | Agent message inboxes |
+| `~/.pi/agent/teams/instances/{teamName}/runtime/` | Agent runtime status |
+| `~/.pi/agent/teams/inbox/` | Shared inbox directory |
+
 ## Workflow
 
 1.  **Create a team**: Use `team_create(team_name="my-team")`.
@@ -13,7 +29,7 @@ Coordinate multiple agents working on a project using shared task lists and mess
 3.  **Manage tasks**: 
     *   `task_create`: Define work for the team.
     *   `task_list`: List all tasks to monitor progress or find available work.
-    *   `task_get`: Get full details of a specific task by ID.
+    *   `task_read`: Get full details of a specific task by ID.
     *   `task_update`: Update a task's status (`pending`, `in_progress`, `completed`, `deleted`) or owner.
 4.  **Communicate**: Use `send_message` to give instructions or receive updates. Teammates should use `read_inbox` to check for messages.
 5.  **Monitor**: Use `check_teammate` to see if they are still running and if they have sent messages back.
