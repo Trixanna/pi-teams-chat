@@ -63,3 +63,14 @@ When you are spawned as a teammate:
 - **Task List Monitoring**: Regularly call `task_list` to see the status of all work.
 - **Direct Feedback**: Use `send_message` to provide course corrections or new instructions to teammates.
 - **Read Config**: Use `read_config` to see the full team roster and their current status.
+
+## Model Selection at Team Creation
+
+When creating a predefined team, pick a model per agent:
+
+1. Run `list_available_models` to get the user's qualified catalog (`provider/model-id` strings from their providers and models.json).
+2. Ask the user once per agent — default (inherited) or a specific model from the catalog.
+3. Pass the picks in one call via `agent_models` (e.g. `{ "builder": "llama-swap/Qwen3.6-27B-Q8" }`); agents left blank inherit: agent file `model:` → team `default_model` → current active model.
+4. Persist the choices: `saveTeamTemplate` writes the running team (agents, prompts, models) into `teams.yaml` + agent files for reuse and later edits.
+
+Agents without an entry keep whatever their agent file says, so blank `model:` defaults are honored — only override what the user asked to override.

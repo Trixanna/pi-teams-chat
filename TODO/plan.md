@@ -43,7 +43,7 @@
 ## Progress
 
 - [ ] 1.1 `create_predefined_team` gains `agent_models` per-agent override (validation + resolution)
-- [ ] 1.2 Docs: conversational picker workflow + param reference (README, skills/teams.md, tool description)
+- [x] 1.2 Docs: conversational picker workflow + param reference (README "Choosing Models at Team Creation" + inherit chain + example; skills/teams.md "Model Selection at Team Creation"; tool description updated in 1.1)
 
 ## Phase 1 — Model picker
 

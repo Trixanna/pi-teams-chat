@@ -265,6 +265,30 @@ Seven ready-to-use agents ship with the extension in `~/.pi/agent/extensions/pi-
 
 They ship with a blank `model:` field so they run on the team's default model — or your current active model — until you pin one. To override, copy the file into your `agents_dir` and set a fully qualified model (see the field notes above).
 
+### Choosing Models at Team Creation
+
+The per-agent resolution chain, highest priority first:
+
+1. `agent_models` overrides you pass to `create_predefined_team`
+2. The agent file's `model:` field
+3. The team's `default_model` (or your current active model)
+
+To pick interactively, ask the lead: *"Create the full-team from teams.yaml, but let me choose the model for each agent."* The lead lists the models available in your pi catalog (`list_available_models`), asks you once per agent — default or a specific `provider/model-id` — and passes them via `agent_models`:
+
+```json
+{
+  "team_name": "full-team",
+  "predefined_team": "full",
+  "cwd": "/path/to/project",
+  "agent_models": {
+    "scout": "llama-swap/Qwen3.6-27B-Q8",
+    "builder": "llama-swap/Ornith-1.0-35B-MTP-APEX"
+  }
+}
+```
+
+Agents you leave blank inherit the chain. To reuse the picks, save the running team as a template (`saveTeamTemplate`) — the picks land in the agent files and `teams.yaml` for later edits.
+
 ### Use Predefined Teams
 
 **List available team templates:**
