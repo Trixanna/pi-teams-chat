@@ -9,6 +9,10 @@
  *   2. `cmux new-split <direction>`
  *   3. Poll `cmux list-pane-surfaces` to find the newly created surface
  *   4. `cmux respawn-pane --surface <id> --command <cmd>` to run the command
+ *
+ * Workspace strategy: when a workspace ID is provided via anchorPaneId,
+ * agents spawn as splits inside that workspace instead of the lead's workspace.
+ * Split direction alternates (right, down) to keep panes roughly equal.
  */
 
 import { TerminalAdapter, SpawnOptions, execCommand } from "../utils/terminal-adapter";
@@ -16,8 +20,31 @@ import { TerminalAdapter, SpawnOptions, execCommand } from "../utils/terminal-ad
 const SURFACE_POLL_ATTEMPTS = 20;
 const SURFACE_POLL_DELAY_MS = 150;
 
+const WORKSPACE_COLORS = [
+  "Blue", "Green", "Purple", "Orange", "Teal", "Rose",
+  "Amber", "Indigo", "Crimson", "Aqua", "Navy", "Olive",
+  "Magenta", "Brown", "Charcoal", "Red",
+];
+
+function shellEscape(value: string): string {
+  return `'${value.replace(/'/g, "'\\''")}'`;
+}
+
+/**
+ * Parse a workspace ref from cmux output like "OK workspace:3 window:1"
+ */
+function parseWorkspaceRef(output: string): string | null {
+  const match = output.match(/\b(workspace:\d+)\b/);
+  return match ? match[1] : null;
+}
+
 export class CmuxAdapter implements TerminalAdapter {
   readonly name = "cmux";
+
+  /** Tracks how many agents have been spawned per workspace for split direction alternation */
+  private workspaceSpawnCount = new Map<string, number>();
+  /** Tracks which color index to assign next */
+  private colorIndex = 0;
 
   detect(): boolean {
     // Defensive: Don't detect cmux if we're inside tmux or Zellij
@@ -29,16 +56,17 @@ export class CmuxAdapter implements TerminalAdapter {
   }
 
   /**
-   * List all surface refs currently visible in the workspace.
+   * List all surface refs visible in a specific workspace, or the current one.
    */
-  private listSurfaceRefs(): Set<string> {
+  private listSurfaceRefs(workspaceRef?: string): Set<string> {
     const refs = new Set<string>();
     try {
-      const result = execCommand("cmux", ["list-pane-surfaces"]);
+      const args = ["list-pane-surfaces"];
+      if (workspaceRef) args.push("--workspace", workspaceRef);
+      const result = execCommand("cmux", args);
       if (result.status === 0) {
         for (const line of result.stdout.split("\n")) {
           // Output lines look like: "* surface:5  ⠹ π · ziahmco  [selected]"
-          // Extract the surface:N ref from each line.
           const match = line.match(/\b(surface:\d+)\b/);
           if (match) refs.add(match[1]);
         }
@@ -52,9 +80,9 @@ export class CmuxAdapter implements TerminalAdapter {
   /**
    * Block until a new surface appears that was not in `before`, or give up.
    */
-  private waitForNewSurface(before: Set<string>): string | null {
+  private waitForNewSurface(before: Set<string>, workspaceRef?: string): string | null {
     for (let i = 0; i < SURFACE_POLL_ATTEMPTS; i++) {
-      const current = this.listSurfaceRefs();
+      const current = this.listSurfaceRefs(workspaceRef);
       for (const ref of current) {
         if (!before.has(ref)) return ref;
       }
@@ -64,38 +92,159 @@ export class CmuxAdapter implements TerminalAdapter {
     return null;
   }
 
-  spawn(options: SpawnOptions): string {
-    // Construct the full command with PI_ environment variables
+  /**
+   * Build the full shell command with env vars and cwd prefix.
+   */
+  private buildFullCommand(options: SpawnOptions): string {
     const envPrefix = Object.entries(options.env)
       .filter(([k]) => k.startsWith("PI_"))
       .map(([k, v]) => `${k}=${v}`)
       .join(" ");
 
-    const fullCommand = envPrefix ? `env ${envPrefix} ${options.command}` : options.command;
+    const baseCommand = envPrefix ? `env ${envPrefix} ${options.command}` : options.command;
+    return options.cwd ? `cd ${shellEscape(options.cwd)} && ${baseCommand}` : baseCommand;
+  }
 
-    // 1. Snapshot existing surfaces before the split
+  /**
+   * Create a named, colored cmux workspace. Returns the workspace ref (e.g. "workspace:3").
+   * The first agent for this workspace will be spawned via respawn-pane into the
+   * default surface that cmux creates with the workspace.
+   */
+  createWorkspace(name: string, cwd?: string, color?: string): string {
+    // Remember the current workspace so we can switch back after creation
+    // (cmux auto-focuses newly created workspaces)
+    const currentWorkspace = execCommand("cmux", ["current-workspace"]);
+    const previousWorkspaceId = currentWorkspace.status === 0 ? currentWorkspace.stdout.trim() : null;
+
+    const args = ["new-workspace", "--name", name];
+    if (cwd) args.push("--cwd", cwd);
+
+    const result = execCommand("cmux", args);
+    if (result.status !== 0) {
+      throw new Error(`cmux new-workspace failed: ${result.stderr}`);
+    }
+
+    const output = result.stdout.trim();
+    const workspaceRef = parseWorkspaceRef(output);
+    if (!workspaceRef) {
+      throw new Error(`cmux new-workspace returned unexpected output: ${output}`);
+    }
+
+    // Apply color
+    const assignedColor = color || WORKSPACE_COLORS[this.colorIndex % WORKSPACE_COLORS.length];
+    this.colorIndex++;
+    try {
+      execCommand("cmux", [
+        "workspace-action", "--action", "set-color",
+        "--workspace", workspaceRef,
+        "--color", assignedColor,
+      ]);
+    } catch {
+      // Non-critical
+    }
+
+    // Switch focus back to the lead's workspace
+    if (previousWorkspaceId) {
+      try {
+        execCommand("cmux", ["select-workspace", "--workspace", previousWorkspaceId]);
+      } catch {
+        // Non-critical
+      }
+    }
+
+    this.workspaceSpawnCount.set(workspaceRef, 0);
+    return workspaceRef;
+  }
+
+  spawn(options: SpawnOptions): string {
+    const fullCommand = this.buildFullCommand(options);
+    const targetWorkspace = options.anchorPaneId;
+
+    // If spawning into a workspace, check if it's the first agent (use respawn)
+    // or subsequent (use new-split)
+    if (targetWorkspace) {
+      const count = this.workspaceSpawnCount.get(targetWorkspace) ?? 0;
+
+      if (count === 0) {
+        // First agent in this workspace — respawn the default surface
+        const surfaces = this.listSurfaceRefs(targetWorkspace);
+        if (surfaces.size > 0) {
+          const firstSurface = surfaces.values().next().value;
+          const respawnResult = execCommand("cmux", [
+            "respawn-pane",
+            "--workspace", targetWorkspace,
+            "--surface", firstSurface,
+            "--command", fullCommand,
+          ]);
+          if (respawnResult.status !== 0) {
+            throw new Error(`cmux respawn-pane failed: ${respawnResult.stderr}`);
+          }
+
+          // Rename the tab for this agent
+          try {
+            execCommand("cmux", ["rename-tab", "--surface", firstSurface, options.name]);
+          } catch { /* non-critical */ }
+
+          this.workspaceSpawnCount.set(targetWorkspace, count + 1);
+          return firstSurface;
+        }
+      }
+
+      // Subsequent agents — split inside the workspace
+      // Alternate direction: first extra goes right, next goes down, etc.
+      const direction = count % 2 === 1 ? "down" : "right";
+      const before = this.listSurfaceRefs(targetWorkspace);
+
+      const splitResult = execCommand("cmux", [
+        "new-split", direction,
+        "--workspace", targetWorkspace,
+      ]);
+      if (splitResult.status !== 0) {
+        throw new Error(`cmux new-split failed: ${splitResult.stderr}`);
+      }
+
+      const newSurface = this.waitForNewSurface(before, targetWorkspace);
+      if (!newSurface) {
+        throw new Error("cmux new-split succeeded but new surface was not found");
+      }
+
+      const respawnResult = execCommand("cmux", [
+        "respawn-pane",
+        "--workspace", targetWorkspace,
+        "--surface", newSurface,
+        "--command", fullCommand,
+      ]);
+      if (respawnResult.status !== 0) {
+        throw new Error(`cmux respawn-pane failed: ${respawnResult.stderr}`);
+      }
+
+      // Rename the tab for this agent
+      try {
+        execCommand("cmux", ["rename-tab", "--surface", newSurface, options.name]);
+      } catch { /* non-critical */ }
+
+      this.workspaceSpawnCount.set(targetWorkspace, count + 1);
+      return newSurface;
+    }
+
+    // Default: spawn into the current workspace (original behavior)
     const before = this.listSurfaceRefs();
 
-    // 2. Create the split (without --command, which is not supported)
     const splitResult = execCommand("cmux", ["new-split", "right"]);
-
     if (splitResult.status !== 0) {
       throw new Error(`cmux new-split failed with status ${splitResult.status}: ${splitResult.stderr}`);
     }
 
-    // 3. Poll for the newly created surface
     const newSurface = this.waitForNewSurface(before);
     if (!newSurface) {
       throw new Error("cmux new-split succeeded but new surface was not found");
     }
 
-    // 4. Use respawn-pane to run the command in the new surface
     const respawnResult = execCommand("cmux", [
       "respawn-pane",
       "--surface", newSurface,
       "--command", fullCommand,
     ]);
-
     if (respawnResult.status !== 0) {
       throw new Error(`cmux respawn-pane failed with status ${respawnResult.status}: ${respawnResult.stderr}`);
     }
@@ -107,7 +256,6 @@ export class CmuxAdapter implements TerminalAdapter {
     if (!paneId) return;
     
     try {
-      // CMUX calls them surfaces
       execCommand("cmux", ["close-surface", "--surface", paneId]);
     } catch {
       // Ignore errors during kill
@@ -118,8 +266,6 @@ export class CmuxAdapter implements TerminalAdapter {
     if (!paneId) return false;
 
     try {
-      // We can use list-pane-surfaces and grep for the ID
-      // Or just 'identify' if we want to be precise, but list-pane-surfaces is safer
       const result = execCommand("cmux", ["list-pane-surfaces"]);
       return result.stdout.includes(paneId);
     } catch {
@@ -129,26 +275,17 @@ export class CmuxAdapter implements TerminalAdapter {
 
   setTitle(title: string): void {
     try {
-      // rename-tab or rename-workspace? 
-      // Usually agents want to rename their current "tab" or "surface"
       execCommand("cmux", ["rename-tab", title]);
     } catch {
       // Ignore errors
     }
   }
 
-  /**
-   * CMUX supports spawning separate OS windows
-   */
   supportsWindows(): boolean {
     return true;
   }
 
-  /**
-   * Spawn a new separate OS window.
-   */
   spawnWindow(options: SpawnOptions): string {
-    // CMUX new-window returns "OK <UUID>"
     const result = execCommand("cmux", ["new-window"]);
     
     if (result.status !== 0) {
@@ -158,23 +295,8 @@ export class CmuxAdapter implements TerminalAdapter {
     const output = result.stdout.trim();
     if (output.startsWith("OK ")) {
       const windowId = output.substring(3).trim();
-      
-      // Now we need to run the command in this window.
-      // Usually new-window creates a default workspace/surface.
-      // We might need to find the workspace in that window.
-      
-      // For now, let's just use 'new-workspace' in that window if possible, 
-      // but CMUX commands usually target the current window unless specified.
-      // Wait a bit for the window to be ready?
-      
-      const envPrefix = Object.entries(options.env)
-        .filter(([k]) => k.startsWith("PI_"))
-        .map(([k, v]) => `${k}=${v}`)
-        .join(" ");
-      
-      const fullCommand = envPrefix ? `env ${envPrefix} ${options.command}` : options.command;
+      const fullCommand = this.buildFullCommand(options);
 
-      // Target the new window
       execCommand("cmux", ["new-workspace", "--window", windowId, "--command", fullCommand]);
 
       if (options.teamName) {
@@ -187,9 +309,6 @@ export class CmuxAdapter implements TerminalAdapter {
     throw new Error(`cmux new-window returned unexpected output: ${output}`);
   }
 
-  /**
-   * Set the title of a specific window.
-   */
   setWindowTitle(windowId: string, title: string): void {
     try {
       execCommand("cmux", ["rename-window", "--window", windowId, title]);
@@ -198,9 +317,6 @@ export class CmuxAdapter implements TerminalAdapter {
     }
   }
 
-  /**
-   * Kill/terminate a window.
-   */
   killWindow(windowId: string): void {
     if (!windowId) return;
     try {
@@ -210,9 +326,6 @@ export class CmuxAdapter implements TerminalAdapter {
     }
   }
 
-  /**
-   * Check if a window is still alive.
-   */
   isWindowAlive(windowId: string): boolean {
     if (!windowId) return false;
     try {
@@ -221,30 +334,5 @@ export class CmuxAdapter implements TerminalAdapter {
     } catch {
       return false;
     }
-  }
-
-  /**
-   * Custom CMUX capability: create a workspace for a problem.
-   * This isn't part of the TerminalAdapter interface but can be used via the adapter.
-   */
-  createProblemWorkspace(title: string, command?: string): string {
-    const args = ["new-workspace"];
-    if (command) {
-      args.push("--command", command);
-    }
-    
-    const result = execCommand("cmux", args);
-    if (result.status !== 0) {
-      throw new Error(`cmux new-workspace failed: ${result.stderr}`);
-    }
-    
-    const output = result.stdout.trim();
-    if (output.startsWith("OK ")) {
-      const workspaceId = output.substring(3).trim();
-      execCommand("cmux", ["workspace-action", "--action", "rename", "--title", title, "--workspace", workspaceId]);
-      return workspaceId;
-    }
-    
-    throw new Error(`cmux new-workspace returned unexpected output: ${output}`);
   }
 }

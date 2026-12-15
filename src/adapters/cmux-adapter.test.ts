@@ -85,11 +85,11 @@ describe("CmuxAdapter", () => {
       // Verify new-split was called without --command
       expect(mockExecCommand).toHaveBeenCalledWith("cmux", ["new-split", "right"]);
 
-      // Verify respawn-pane was called with the new surface and full command
+      // Verify respawn-pane was called with the new surface and full command (with cd prefix)
       expect(mockExecCommand).toHaveBeenCalledWith("cmux", [
         "respawn-pane",
         "--surface", "surface:42",
-        "--command", "env PI_AGENT_ID=test-123 pi --agent test",
+        "--command", "cd '/home/user/project' && env PI_AGENT_ID=test-123 pi --agent test",
       ]);
     });
 
@@ -111,7 +111,7 @@ describe("CmuxAdapter", () => {
       expect(mockExecCommand).toHaveBeenCalledWith("cmux", [
         "respawn-pane",
         "--surface", "surface:99",
-        "--command", "pi",
+        "--command", "cd '/home/user/project' && pi",
       ]);
     });
 
@@ -274,7 +274,7 @@ describe("CmuxAdapter", () => {
       );
       expect(mockExecCommand).toHaveBeenCalledWith(
         "cmux",
-        ["new-workspace", "--window", "window-1", "--command", "env PI_TEAM=myteam pi"]
+        ["new-workspace", "--window", "window-1", "--command", "cd '/home/user/project' && env PI_TEAM=myteam pi"]
       );
       expect(mockExecCommand).toHaveBeenCalledWith(
         "cmux",
