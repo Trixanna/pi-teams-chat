@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
+import { fileURLToPath } from "node:url";
 import { ThinkingLevel } from "./models";
 import * as paths from "./paths";
 
@@ -23,6 +25,76 @@ export interface PredefinedTeam {
   name: string;
   agents: string[];
   description?: string;
+}
+
+const REQUIRED_TEAM_TOOLS = [
+  "send_message",
+  "read_inbox",
+  "task_list",
+  "task_read",
+  "task_update",
+  "task_submit_plan",
+] as const;
+
+/**
+ * Agent header schema (issue #1): a team-resolution agent definition must have
+ * name + description frontmatter, a non-empty prompt body, and include every
+ * required team tool. Returns the list of problems (empty = valid).
+ */
+export function validateAgentDefinition(agent: AgentDefinition | null | undefined): string[] {
+  if (!agent) return ["no frontmatter with a name"];
+  const problems: string[] = [];
+  if (!agent.description?.trim()) problems.push("missing description");
+  if (!agent.prompt?.trim()) problems.push("empty prompt body");
+  const tools = new Set(agent.tools ?? []);
+  const missing = REQUIRED_TEAM_TOOLS.filter((t) => !tools.has(t));
+  if (missing.length > 0) problems.push(`missing required tools: ${missing.join(", ")}`);
+  return problems;
+}
+
+/**
+ * Shipped default agents dir: package `default-agents/` (= ~/.pi/agent/
+ * extensions/pi-teams-chat/default-agents/ once installed; the dev repo is
+ * symlinked there). Resolved from this module so tests and the loader agree.
+ */
+export function defaultAgentsDir(): string {
+  try {
+    return fileURLToPath(new URL("../../default-agents", import.meta.url));
+  } catch {
+    // Non-ESM context: fall back to the documented installed location.
+    return path.join(paths.AGENT_HOME, "extensions", "pi-teams-chat", "default-agents");
+  }
+}
+
+function expandTilde(p: string): string {
+  if (p === "~") return os.homedir();
+  if (p.startsWith("~/")) return path.join(os.homedir(), p.slice(2));
+  return p;
+}
+
+function readGlobalTeamsYamlText(): string | null {
+  const p = paths.globalTeamsYamlPath();
+  try {
+    if (fs.existsSync(p)) return fs.readFileSync(p, "utf-8");
+  } catch {
+    // ignore unreadable file
+  }
+  return null;
+}
+
+/**
+ * User-authored agent definitions: global teams.yaml `agents_dir:` override,
+ * else ~/.pi/agent/teams/agents/ (issue #1).
+ */
+export function getUserAgentsDir(): string {
+  const text = readGlobalTeamsYamlText();
+  if (text) {
+    const parsed = parseTeamsYamlDetailed(text);
+    if (parsed.agentsDir) {
+      return expandTilde(parsed.agentsDir.trim()).replace(/\/+$/, "");
+    }
+  }
+  return paths.USER_AGENTS_DIR;
 }
 
 /**
@@ -55,10 +127,15 @@ export function parseAgentFrontmatter(content: string, filePath: string): AgentD
 
   const description = frontmatter.description || "";
   
-  // Parse tools (comma-separated or space-separated)
+  // Parse tools: bracket list `tools: [a, b]`, or comma/space-separated bare list
   let tools: string[] | undefined;
   if (frontmatter.tools) {
-    tools = frontmatter.tools.split(/[,\s]+/).map(t => t.trim()).filter(t => t);
+    tools = frontmatter.tools
+      .replace(/^\[/, "")
+      .replace(/\]$/, "")
+      .split(/[\s,]+/)
+      .map(t => t.trim())
+      .filter(t => t);
   }
 
   const thinking = frontmatter.thinking as AgentDefinition["thinking"];
@@ -116,13 +193,28 @@ export function discoverAgents(dir: string): AgentDefinition[] {
  * Parse teams.yaml content into PredefinedTeam array
  */
 export function parseTeamsYaml(content: string): PredefinedTeam[] {
+  return parseTeamsYamlDetailed(content).teams;
+}
+
+/**
+ * Parse teams.yaml capturing teams plus the optional global `agents_dir:` key.
+ */
+export function parseTeamsYamlDetailed(content: string): { teams: PredefinedTeam[]; agentsDir?: string } {
   const teams: PredefinedTeam[] = [];
   const lines = content.split("\n");
   let currentTeam: PredefinedTeam | null = null;
+  let agentsDir: string | undefined;
 
   for (const line of lines) {
     // Skip empty lines and comments
     if (!line.trim() || line.trim().startsWith("#")) {
+      continue;
+    }
+
+    // Global optional agents_dir override (issue #1): `agents_dir: <path>`
+    const agentsDirMatch = line.match(/^agents_dir:\s*(.+)$/);
+    if (agentsDirMatch) {
+      agentsDir = agentsDirMatch[1].trim();
       continue;
     }
 
@@ -150,7 +242,7 @@ export function parseTeamsYaml(content: string): PredefinedTeam[] {
     teams.push(currentTeam);
   }
 
-  return teams;
+  return { teams, agentsDir };
 }
 
 /**
@@ -179,9 +271,10 @@ export function getAllAgentDefinitions(projectDir?: string): AgentDefinition[] {
   const agents: AgentDefinition[] = [];
   const seenNames = new Set<string>();
 
-  // Global agent definitions: canonical home is ~/.pi/agent/teams/agents/ (issue #1);
-  // the legacy ~/.pi/agent/agents dir is still discovered during the transition.
-  for (const globalDir of [paths.USER_AGENTS_DIR, paths.LEGACY_GLOBAL_AGENTS_DIR]) {
+  // User-authored agents: teams.yaml agents_dir override (or canonical user dir),
+  // then the legacy global agents dir during transition; then project-local;
+  // shipped defaults come last so user definitions override them (issue #1).
+  for (const globalDir of [getUserAgentsDir(), paths.LEGACY_GLOBAL_AGENTS_DIR]) {
     for (const agent of discoverAgents(globalDir)) {
       if (!seenNames.has(agent.name)) {
         seenNames.add(agent.name);
@@ -207,7 +300,29 @@ export function getAllAgentDefinitions(projectDir?: string): AgentDefinition[] {
     }
   }
 
+  // Shipped defaults last: user definitions override them (issue #1)
+  for (const agent of discoverAgents(defaultAgentsDir())) {
+    if (!seenNames.has(agent.name)) {
+      seenNames.add(agent.name);
+      agents.push(agent);
+    }
+  }
+
   return agents;
+}
+
+/**
+ * Resolve one agent definition by name, enforcing the header schema (issue #1).
+ * Throws a clear error naming the file when the schema is violated.
+ */
+export function getAgentDefinition(name: string, projectDir?: string): AgentDefinition | undefined {
+  const found = getAllAgentDefinitions(projectDir).find((a) => a.name === name);
+  if (!found) return undefined;
+  const problems = validateAgentDefinition(found);
+  if (problems.length > 0) {
+    throw new Error(`Invalid agent definition "${name}" (${found.filePath}): ${problems.join("; ")}`);
+  }
+  return found;
 }
 
 /**
@@ -252,14 +367,6 @@ export function getAllPredefinedTeams(projectDir?: string): PredefinedTeam[] {
   }
 
   return teams;
-}
-
-/**
- * Get a specific agent definition by name
- */
-export function getAgentDefinition(name: string, projectDir?: string): AgentDefinition | undefined {
-  const agents = getAllAgentDefinitions(projectDir);
-  return agents.find(a => a.name === name);
 }
 
 /**

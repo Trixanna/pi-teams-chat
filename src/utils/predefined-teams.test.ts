@@ -5,6 +5,9 @@ import os from "node:os";
 import {
   parseAgentFrontmatter,
   parseTeamsYaml,
+  parseTeamsYamlDetailed,
+  getUserAgentsDir,
+  validateAgentDefinition,
   discoverAgents,
   discoverTeams,
   getAllAgentDefinitions,
@@ -411,6 +414,38 @@ legacy-global:
     // Copy-on-encounter: the legacy content now lives at the canonical path too.
     expect(fs.existsSync(canonicalTeamsYaml)).toBe(true);
   });
+
+  it("parseTeamsYamlDetailed captures the global agents_dir override", () => {
+    const parsed = parseTeamsYamlDetailed(`
+agents_dir: ~/.pi/agent/teams/agents/
+
+full:
+  - scout
+`);
+    expect(parsed.agentsDir).toBe("~/.pi/agent/teams/agents/");
+    expect(parsed.teams).toEqual([{ name: "full", agents: ["scout"], description: undefined }]);
+  });
+
+  it("getUserAgentsDir defaults to ~/.pi/agent/teams/agents/", () => {
+    if (fs.existsSync(canonicalTeamsYaml)) fs.rmSync(canonicalTeamsYaml);
+    expect(getUserAgentsDir()).toBe(path.join(os.homedir(), ".pi", "agent", "teams", "agents"));
+  });
+
+  it("getUserAgentsDir honors the teams.yaml agents_dir override", () => {
+    fs.mkdirSync(path.dirname(canonicalTeamsYaml), { recursive: true });
+    fs.writeFileSync(canonicalTeamsYaml, "agents_dir: ~/my-agents/");
+    expect(getUserAgentsDir()).toBe(path.join(os.homedir(), "my-agents"));
+  });
+
+  it("validateAgentDefinition reports missing pieces", () => {
+    expect(validateAgentDefinition(null)).toContain("no frontmatter with a name");
+    const problems = validateAgentDefinition({
+      name: "x", description: "", prompt: "", tools: ["send_message"], filePath: "",
+    });
+    expect(problems).toContain("missing description");
+    expect(problems).toContain("empty prompt body");
+    expect(problems.join("; ")).toContain("missing required tools: read_inbox, task_list, task_read, task_update, task_submit_plan");
+  });
 });
 
 describe("getAgentDefinition and getPredefinedTeam", () => {
@@ -427,6 +462,7 @@ describe("getAgentDefinition and getPredefinedTeam", () => {
     fs.writeFileSync(path.join(projectAgentsDir, "test-agent.md"), `---
 name: test-agent
 description: Test agent
+tools: [send_message, read_inbox, task_list, task_read, task_update, task_submit_plan]
 ---
 Test prompt`);
 
@@ -448,6 +484,15 @@ test-team:
     expect(result).toBeDefined();
     expect(result?.name).toBe("test-agent");
     expect(result?.description).toBe("Test agent");
+  });
+
+  it("throws a schema error naming the file for an invalid agent definition", () => {
+    fs.writeFileSync(path.join(projectAgentsDir, "bad-agent.md"), `---
+name: bad-agent
+description: Broken schema
+---
+Body`);
+    expect(() => getAgentDefinition("bad-agent", projectDir)).toThrowError(/bad-agent\.md.*missing required tools.*send_message/);
   });
 
   it("returns undefined for non-existent agent", () => {

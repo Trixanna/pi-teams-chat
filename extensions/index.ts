@@ -644,9 +644,9 @@ export default function (pi: ExtensionAPI) {
         piCmd = `${piBinary} --thinking ${params.thinking}`;
       }
 
-      // Apply tool restrictions from agent definition (.md frontmatter)
-      const agents = predefined.getAllAgentDefinitions(ctx.cwd);
-      const agentDef = agents.find(a => a.name === safeName);
+      // Apply tool restrictions from agent definition (.md frontmatter);
+      // getAgentDefinition enforces the header schema and throws on violation.
+      const agentDef = predefined.getAgentDefinition(safeName, ctx.cwd);
       if (agentDef?.tools && agentDef.tools.length > 0) {
         piCmd = `${piCmd} --tools ${agentDef.tools.join(",")}`;
       }
@@ -1152,7 +1152,13 @@ export default function (pi: ExtensionAPI) {
 
       // Spawn each agent in the predefined team
       for (const agentName of predefinedTeam.agents) {
-        const agentDef = agentDefinitions.find(a => a.name === agentName);
+        let agentDef: import("../src/utils/predefined-teams").AgentDefinition | undefined;
+        try {
+          agentDef = predefined.getAgentDefinition(agentName, projectDir);
+        } catch (e) {
+          spawnResults.push({ name: agentName, status: "skipped", error: (e as Error).message });
+          continue;
+        }
         
         if (!agentDef) {
           spawnResults.push({ name: agentName, status: "skipped", error: "Agent definition not found" });

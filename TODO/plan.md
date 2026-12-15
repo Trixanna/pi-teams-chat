@@ -55,8 +55,8 @@
 - [x] 2.3 Name sweep: README / docs / skills / spawn-prompt strings / code comments / test fixtures (20 files; npm install ref replaced with git-clone + symlink install; CHANGELOG + docs/plans/ + docs/*-research* excluded as historical upstream artifacts — renaming would falsify history)
 - [x] 3.1 Spawn system prompt documents task + instance paths (teammate first-turn prompt now states tasks/ + instances/ locations + tool preference, verbatim from doc)
 - [x] 3.2 skills/teams.md File Layout section + `task_get` fix (doc's File Layout table added verbatim; task_get -> task_read)
-- [ ] 4.1 teams.yaml groupings + `agents_dir` + default-agents fallback resolution
-- [ ] 4.2 Agent header schema validation (name/description/prompt + required tools)
+- [x] 4.1 teams.yaml groupings + `agents_dir` + default-agents fallback resolution (parseTeamsYamlDetailed captures agents_dir; getUserAgentsDir override; discovery order user > legacy > project > shipped defaults; tools parser now handles YAML bracket lists)
+- [x] 4.2 Agent header schema validation (validateAgentDefinition + REQUIRED_TEAM_TOOLS; enforced in getAgentDefinition — spawn + create_predefined_team fail fast with file + missing pieces; negative tests added)
 - [ ] 4.3 Ship 7 default agents (`default-agents/*.md`)
 - [ ] 4.4 README: File Layout + End-User Migration (verbatim script) + caveats
 - [ ] 5.1 Live-machine install migration (mv script + wrapper + extension dir)
