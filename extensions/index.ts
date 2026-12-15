@@ -1114,12 +1114,13 @@ export default function (pi: ExtensionAPI) {
   pi.registerTool({
     name: "create_predefined_team",
     label: "Create Predefined Team",
-    description: "Create a team from a predefined team configuration. Any default_model you pass must be a fully qualified provider/model string from list_available_models. If omitted, the current active model is used. Agent definitions with models must also already be fully qualified.",
+    description: "Create a team from a predefined team configuration. Any default_model you pass must be a fully qualified provider/model string from list_available_models. If omitted, the current active model is used. Agent definitions with models must also already be fully qualified. Pass agent_models to override the model for specific agents — each entry must be a fully qualified provider/model string from list_available_models; unset or blank entries inherit the chain (agent file model, team default, current active).",
     parameters: Type.Object({
       team_name: Type.String({ description: "Name for the new team instance" }),
       predefined_team: Type.String({ description: "Name of the predefined team template from teams.yaml" }),
       cwd: Type.String({ description: "Working directory for spawned agents" }),
       default_model: Type.Optional(Type.String({ description: "Fully qualified default model (provider/model) for agents without a specified model. Use list_available_models first. If omitted, the current active model is used." })),
+      agent_models: Type.Optional(Type.Record(Type.String(), Type.String({ description: "Fully qualified model (provider/model-id) for this agent, from list_available_models. Blank or omitted inherits: agent file model, then team default, then current active." }), { description: "Per-agent model overrides, keyed by agent name (e.g. { \"builder\": \"llama-swap/Qwen3.6-27B-Q8\" }). Every key must belong to the team grouping." })),
       separate_windows: Type.Optional(Type.Boolean({ default: false, description: "Open teammates in separate OS windows instead of panes" })),
     }),
     async execute(toolCallId, params: any, signal, onUpdate, ctx) {
@@ -1139,6 +1140,15 @@ export default function (pi: ExtensionAPI) {
       const explicitDefaultModel = requireQualifiedKnownModel(params.default_model, availableModels, "default_model");
       const currentModel = requireQualifiedKnownModel(getCurrentQualifiedModel(ctx), availableModels, "current model");
       const defaultModel = explicitDefaultModel || currentModel;
+
+      // Fail fast on override keys that don't belong to the team grouping
+      if (params.agent_models) {
+        for (const key of Object.keys(params.agent_models)) {
+          if (!predefinedTeam.agents.includes(key)) {
+            throw new Error(`agent_models key "${key}" is not an agent in predefined team "${params.predefined_team}" (${predefinedTeam.agents.join(", ")}).`);
+          }
+        }
+      }
 
       // Create the team
       const config = teams.createTeam(params.team_name, "local-session", "lead-agent", `Predefined team: ${params.predefined_team}`, defaultModel, params.separate_windows);
@@ -1170,7 +1180,8 @@ export default function (pi: ExtensionAPI) {
           const safeTeamName = paths.sanitizeName(params.team_name);
           
           const agentModel = requireQualifiedKnownModel(agentDef.model, availableModels, `model for predefined agent \"${agentName}\"`);
-          const chosenModel = agentModel || defaultModel || config.defaultModel;
+          const overrideModel = requireQualifiedKnownModel(params.agent_models?.[agentName], availableModels, `agent_models["${agentName}"]`);
+          const chosenModel = overrideModel || agentModel || defaultModel || config.defaultModel;
 
           if (!chosenModel) {
             throw new Error(
