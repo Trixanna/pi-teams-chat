@@ -559,11 +559,11 @@ export default function (pi: ExtensionAPI) {
   pi.registerTool({
     name: "spawn_teammate",
     label: "Spawn Teammate",
-    description: "Spawn a new teammate in a terminal pane or separate window. The model must be a fully qualified provider/model string from list_available_models. If omitted, pi-teams-chat uses the team's default model, or else the current active model.",
+    description: "Spawn a new teammate in a terminal pane or separate window. Spawn-by-name: if name resolves to a defined agent (shipped default or user-authored .md), its prompt, thinking level, and model are used unless overridden. The model must be a fully qualified provider/model string from list_available_models. If omitted, pi-teams-chat uses the agent file model, the team's default model, or else the current active model. The agent definition's tools allowlist is always applied.",
     parameters: Type.Object({
       team_name: Type.String(),
       name: Type.String(),
-      prompt: Type.String(),
+      prompt: Type.Optional(Type.String({ description: "Initial prompt for the teammate. Omit when spawning a defined agent (shipped defaults: scout, planner, builder, reviewer, documenter, tester, browser) to use its .md prompt body." })),
       cwd: Type.String(),
       model: Type.Optional(Type.String({ description: "Fully qualified model (provider/model). Use list_available_models first. If omitted, pi-teams-chat uses the team's default model, or else the current active model." })),
       thinking: Type.Optional(StringEnum(["off", "minimal", "low", "medium", "high", "xhigh"])),
@@ -593,10 +593,25 @@ export default function (pi: ExtensionAPI) {
         await killTeammate(safeTeamName, existingMember);
         await teams.removeMember(safeTeamName, safeName);
       }
+
+      // Spawn-by-name (smoke-test friction 2+3): a defined agent supplies prompt,
+      // thinking and model when omitted. Schema-invalid defs fail fast with the
+      // file + missing pieces; undefined defs keep fully manual spawning working.
+      let agentDef: import("../src/utils/predefined-teams").AgentDefinition | undefined;
+      try {
+        agentDef = predefined.getAgentDefinition(safeName, ctx.cwd);
+      } catch (e) {
+        throw new Error((e as Error).message);
+      }
+      const effectivePrompt = params.prompt ?? agentDef?.prompt;
+      if (!effectivePrompt?.trim()) {
+        throw new Error(`No prompt provided and no agent definition found for "${params.name}". Pass a prompt, or spawn a defined agent name (see list_predefined_agents).`);
+      }
+      const effectiveThinking = params.thinking ?? agentDef?.thinking;
       
       const currentModelHint = getCurrentQualifiedModel(ctx);
       const { availableModels } = await getModelSelectionState(ctx, ctx.cwd, [teamConfig.defaultModel, currentModelHint].filter(Boolean) as string[]);
-      const explicitModel = requireQualifiedKnownModel(params.model, availableModels, "model");
+      const explicitModel = requireQualifiedKnownModel(params.model ?? agentDef?.model, availableModels, "model");
       const teamDefaultModel = requireQualifiedKnownModel(teamConfig.defaultModel, availableModels, "team default model");
       const currentModel = requireQualifiedKnownModel(currentModelHint, availableModels, "current model");
       const chosenModel = explicitModel || teamDefaultModel || currentModel;
@@ -621,32 +636,30 @@ export default function (pi: ExtensionAPI) {
         tmuxPaneId: "",
         cwd: params.cwd,
         subscriptions: [],
-        prompt: params.prompt,
+        prompt: effectivePrompt,
         color: "blue",
-        thinking: params.thinking,
+        thinking: effectiveThinking,
         planModeRequired: params.plan_mode_required,
       };
 
       await teams.addMember(safeTeamName, member);
-      await messaging.sendPlainMessage(safeTeamName, "team-lead", safeName, params.prompt, "Initial prompt");
+      await messaging.sendPlainMessage(safeTeamName, "team-lead", safeName, effectivePrompt, "Initial prompt");
 
       const piBinary = getPiLaunchCommand();
       let piCmd = piBinary;
 
       if (chosenModel) {
         // Use the combined --model provider/model:thinking format
-        if (params.thinking) {
-          piCmd = `${piBinary} --model ${chosenModel}:${params.thinking}`;
+        if (effectiveThinking) {
+          piCmd = `${piBinary} --model ${chosenModel}:${effectiveThinking}`;
         } else {
           piCmd = `${piBinary} --model ${chosenModel}`;
         }
-      } else if (params.thinking) {
-        piCmd = `${piBinary} --thinking ${params.thinking}`;
+      } else if (effectiveThinking) {
+        piCmd = `${piBinary} --thinking ${effectiveThinking}`;
       }
 
-      // Apply tool restrictions from agent definition (.md frontmatter);
-      // getAgentDefinition enforces the header schema and throws on violation.
-      const agentDef = predefined.getAgentDefinition(safeName, ctx.cwd);
+      // Tools allowlist from the resolved agent definition (undefined for manual spawns)
       if (agentDef?.tools && agentDef.tools.length > 0) {
         piCmd = `${piCmd} --tools ${agentDef.tools.join(",")}`;
       }

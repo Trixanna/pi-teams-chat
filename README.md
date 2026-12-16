@@ -114,6 +114,11 @@ Caveats:
 ### 2. Spawn Teammate with Custom Settings
 > **You:** "Spawn a teammate named 'security-bot' using 'openai-codex/gpt-5.4' in the current folder. Tell them to scan for hardcoded API keys."
 
+**Spawn a shipped default agent by name (no prompt needed):**
+> **You:** "Spawn 'scout' to read the team's teams.yaml and report what's in it."
+
+When the name matches a defined agent (the 7 shipped defaults or a user-authored `.md`), `spawn_teammate` inherits its **prompt body, thinking level, and model** automatically — pass a prompt to override, and the definition's tools allowlist always applies. Resolution chain: your explicit `model` → the agent file's `model:` → team default → current active model.
+
 **Spawn a specific teammate in a separate window:**
 > **You:** "Spawn 'researcher' in a separate window."
 
