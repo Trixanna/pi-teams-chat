@@ -714,8 +714,8 @@ export default function (pi: ExtensionAPI) {
       }
 
       return {
-        content: [{ type: "text", text: `Teammate ${params.name} spawned in ${isWindow ? 'window' : 'pane'} ${terminalId}.` }],
-        details: { agentId: member.agentId, terminalId, isWindow },
+        content: [{ type: "text", text: `Teammate ${params.name} spawned in ${isWindow ? 'window' : 'pane'} ${terminalId}. Model: ${member.model ?? "(team default / current active)"}, thinking: ${member.thinking ?? "unset"}, prompt: ${params.prompt ? "explicit" : "agent definition (spawn-by-name)"}.` }],
+        details: { agentId: member.agentId, terminalId, isWindow, model: member.model, thinking: member.thinking, promptSource: params.prompt ? "explicit" : "agent-definition" },
       };
     },
   });
@@ -783,10 +783,14 @@ export default function (pi: ExtensionAPI) {
       color: Type.Optional(Type.String()),
     }),
     async execute(toolCallId, params: any, signal, onUpdate, ctx) {
+      const teamConfig = await teams.readConfig(params.team_name);
+      const recipients = teamConfig.members.filter(m => m.agentType === "teammate" && m.name !== agentName).map(m => m.name);
       await messaging.broadcastMessage(params.team_name, agentName, params.content, params.summary, params.color);
       return {
-        content: [{ type: "text", text: `Message broadcasted to all team members.` }],
-        details: {},
+        content: [{ type: "text", text: recipients.length
+          ? `Message broadcasted to ${recipients.length} teammate(s): ${recipients.join(", ")}.`
+          : `Message broadcasted — this team has no teammates yet.` }],
+        details: { recipients },
       };
     },
   });
@@ -1139,7 +1143,7 @@ export default function (pi: ExtensionAPI) {
         name: agent.name,
         description: agent.description,
         tools: agent.tools,
-        model: agent.model,
+        model: agent.model ?? "(inherited default)",
         thinking: agent.thinking,
       }));
 

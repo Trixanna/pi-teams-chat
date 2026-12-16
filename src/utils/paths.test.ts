@@ -94,3 +94,25 @@ describe("paths — resolveMoved copy-on-encounter", () => {
     expect(fs.existsSync(newPath)).toBe(false); // no eager creation by the resolver
   });
 });
+
+describe("seedGlobalTeamsYaml (fresh-install seeding)", () => {
+  it("copies shipped teams.yaml to an empty target", () => {
+    const shipped = fixture("pkg/teams.yaml", "teams:\n  - name: dev\n    agents: [scout]\n");
+    const target = path.join(fixtureRoot, "home/teams/teams.yaml");
+    expect(paths.seedGlobalTeamsYaml(shipped, target)).toBe(true);
+    expect(fs.readFileSync(target, "utf-8")).toContain("name: dev");
+  });
+
+  it("never overwrites an existing target (copy-on-encounter)", () => {
+    const target = fixture("home2/teams/teams.yaml", "teams: []\n");
+    const shipped = fixture("pkg2/teams.yaml", "teams:\n  - name: dev\n");
+    expect(paths.seedGlobalTeamsYaml(shipped, target)).toBe(false);
+    expect(fs.readFileSync(target, "utf-8")).toBe("teams: []\n");
+  });
+
+  it("is a no-op when the shipped file is missing (best-effort)", () => {
+    const target = path.join(fixtureRoot, "home3/teams/teams.yaml");
+    expect(paths.seedGlobalTeamsYaml(path.join(fixtureRoot, "missing.yaml"), target)).toBe(false);
+    expect(fs.existsSync(target)).toBe(false);
+  });
+});

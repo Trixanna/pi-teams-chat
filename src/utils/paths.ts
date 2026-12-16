@@ -1,6 +1,7 @@
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 
 // pi.dev hierarchy: all pi-teams-chat runtime state lives under ~/.pi/agent/teams/ (issue #1).
 // Extension code ships/installs at ~/.pi/agent/extensions/pi-teams-chat/.
@@ -127,6 +128,29 @@ export function leadSessionPath(teamName: string) {
   return path.join(teamDir(teamName), "lead-session.json");
 }
 
+// Copy the package's shipped default teams.yaml into an empty target (copy-on-encounter:
+// never overwrites an existing file). Best-effort — seeding must never break listing/creation.
+export function seedGlobalTeamsYaml(shippedPath: string, targetPath: string): boolean {
+  if (fs.existsSync(targetPath)) return false;
+  if (!fs.existsSync(shippedPath)) return false;
+  try {
+    fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+    fs.cpSync(shippedPath, targetPath, { force: false, errorOnExist: false });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resolveShippedTeamsYaml(): string | null {
+  try {
+    const p = fileURLToPath(new URL("../../teams.yaml", import.meta.url));
+    return fs.existsSync(p) ? p : null;
+  } catch {
+    return null;
+  }
+}
+
 // Global predefined-teams config: canonical location, falling back to the two
 // legacy homes the old code honored (~/.pi/teams.yaml, then ~/.pi/agent/teams.yaml).
 // Project-local .pi/teams.yaml is handled by predefined-teams.ts alongside this.
@@ -140,5 +164,10 @@ export function globalTeamsYamlPath(): string {
     copyLegacyInto(TEAMS_YAML, LEGACY_TEAMS_YAML_AGENT, "teams.yaml");
     return TEAMS_YAML;
   }
+  // Fresh install with no legacy home: seed the package's shipped defaults so
+  // list_predefined_teams/create_predefined_team work out of the box. Legacy
+  // migration wins over seeding (checked above), so user templates are preserved.
+  const shipped = resolveShippedTeamsYaml();
+  if (shipped) seedGlobalTeamsYaml(shipped, TEAMS_YAML);
   return TEAMS_YAML;
 }

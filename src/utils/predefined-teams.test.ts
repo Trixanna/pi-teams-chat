@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
+import { fileURLToPath } from "node:url";
 import {
   parseAgentFrontmatter,
   defaultAgentsDir,
@@ -601,5 +602,29 @@ describe("saveTeamTemplate", () => {
     expect(fs.existsSync(globalTeamsPath)).toBe(true);
     expect(fs.readFileSync(globalTeamsPath, "utf-8")).toContain("audit-team:");
     expect(fs.existsSync(path.join(globalAgentsDir, "security-worker.md"))).toBe(true);
+  });
+});
+describe("shipped teams.yaml (package root)", () => {
+  const shippedPath = fileURLToPath(new URL("../../teams.yaml", import.meta.url));
+
+  it("exists in the package and parses into the three shipped templates", () => {
+    const teams = parseTeamsYaml(fs.readFileSync(shippedPath, "utf-8"));
+    expect(teams.map(t => t.name)).toEqual(["dev", "full", "research"]);
+    expect(teams.find(t => t.name === "dev")?.agents).toEqual(["scout", "planner", "builder", "reviewer", "tester"]);
+    expect(teams.find(t => t.name === "full")?.agents).toHaveLength(7);
+    expect(teams.find(t => t.name === "research")?.agents).toEqual(["scout", "planner", "documenter", "browser"]);
+  });
+
+  it("only references agents that pass the shipped-default schema", () => {
+    const teams = parseTeamsYaml(fs.readFileSync(shippedPath, "utf-8"));
+    for (const t of teams) {
+      for (const agentName of t.agents) {
+        const def = parseAgentFrontmatter(
+          fs.readFileSync(fileURLToPath(new URL(`../../default-agents/${agentName}.md`, import.meta.url)), "utf-8"),
+          `shipped:${agentName}`
+        );
+        expect(def).not.toBeNull();
+      }
+    }
   });
 });

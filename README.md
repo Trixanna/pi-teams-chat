@@ -183,6 +183,8 @@ If you need to clean up agent sessions without shutting down a team, or want to 
 
 Predefined teams let you define reusable team templates in a `teams.yaml` file. This is perfect for common workflows where you always want the same set of specialists.
 
+On a fresh install you don't need to create anything: the extension ships a default `teams.yaml` (with `dev`, `full`, and `research` templates built from the seven shipped agents) and copies it to `~/.pi/agent/teams/teams.yaml` on first use. It never overwrites an existing file, so your edits survive updates. Legacy `~/.pi/teams.yaml` / `~/.pi/agent/teams.yaml` files still migrate on first read and win over the shipped defaults.
+
 ### Define Team Templates
 
 Create `~/.pi/agent/teams/teams.yaml` (global) or `.pi/teams.yaml` in your project:
