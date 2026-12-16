@@ -815,11 +815,25 @@ export default function (pi: ExtensionAPI) {
       team_name: Type.String(),
       subject: Type.String(),
       description: Type.String(),
+      owner: Type.Optional(Type.String({ description: "Assign to this teammate on creation — they get an inbox notification" })),
     }),
     async execute(toolCallId, params: any, signal, onUpdate, ctx) {
       const task = await tasks.createTask(params.team_name, params.subject, params.description);
+      if (params.owner) {
+        await tasks.updateTask(params.team_name, task.id, { owner: params.owner });
+        task.owner = params.owner;
+      }
+      if (params.owner) {
+        await messaging.sendPlainMessage(
+          params.team_name,
+          agentName,
+          params.owner,
+          `You were assigned task ${task.id}: ${params.subject}\n${params.description}`,
+          `Task assigned: ${params.subject}`
+        );
+      }
       return {
-        content: [{ type: "text", text: `Task ${task.id} created.` }],
+        content: [{ type: "text", text: `Task ${task.id} created.${params.owner ? ` Assigned to ${params.owner} (notified via inbox).` : ""}` }],
         details: { task },
       };
     },
@@ -889,12 +903,24 @@ export default function (pi: ExtensionAPI) {
       owner: Type.Optional(Type.String()),
     }),
     async execute(toolCallId, params: any, signal, onUpdate, ctx) {
+      const previous = await tasks.readTask(params.team_name, params.task_id).catch(() => null);
       const updated = await tasks.updateTask(params.team_name, params.task_id, {
         status: params.status as any,
         owner: params.owner,
       });
+      // Assignment notification (repo docs contract): owner newly set or changed
+      const newOwner = params.owner;
+      if (newOwner && newOwner !== (previous?.owner ?? null)) {
+        await messaging.sendPlainMessage(
+          params.team_name,
+          agentName,
+          newOwner,
+          `You were assigned task ${params.task_id}: ${updated.subject}\n${updated.description}`,
+          `Task assigned: ${updated.subject}`
+        );
+      }
       return {
-        content: [{ type: "text", text: `Task ${params.task_id} updated.` }],
+        content: [{ type: "text", text: `Task ${params.task_id} updated.${newOwner && newOwner !== (previous?.owner ?? null) ? ` Assigned to ${newOwner} (notified via inbox).` : ""}` }],
         details: { task: updated },
       };
     },
