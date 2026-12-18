@@ -63,6 +63,9 @@ When you are spawned as a teammate:
 - **Task List Monitoring**: Regularly call `task_list` to see the status of all work.
 - **Direct Feedback**: Use `send_message` to provide course corrections or new instructions to teammates.
 - **Read Config**: Use `read_config` to see the full team roster and their current status.
+- **Patient Polling**: Teammates need minutes, not seconds. Poll `read_inbox`/`task_list` until tasks settle (or ask the user before giving up) — a fixed short poll cap leaves tasks `in_progress` while agents are still working.
+- **Shutdown Etiquette**: `team_shutdown` kills teammate panes immediately — tasks still `in_progress` get orphaned (their JSON persists for audit). Before shutting down, wait for all tasks to reach `completed` or explicitly abandon them with the user's OK.
+- **Spawn Environment**: Spawning requires pi to run INSIDE a supported terminal (tmux, Zellij, iTerm2, WezTerm, Windows Terminal). If spawn fails with "No terminal adapter detected", start zellij/tmux first, restart pi inside it, and retry — team state and tasks persist across the restart.
 
 ## Model Selection at Team Creation
 

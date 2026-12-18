@@ -581,7 +581,7 @@ export default function (pi: ExtensionAPI) {
       }
 
       if (!terminal) {
-        throw new Error("No terminal adapter detected.");
+        throw new Error("No terminal adapter detected. Start pi INSIDE a supported terminal (tmux, Zellij, iTerm2, WezTerm, Windows Terminal, cmux, herdr) so teammate panes can be created, then retry.");
       }
 
       const teamConfig = await teams.readConfig(safeTeamName);
@@ -1176,7 +1176,7 @@ export default function (pi: ExtensionAPI) {
       }
 
       if (!terminal) {
-        throw new Error("No terminal adapter detected.");
+        throw new Error("No terminal adapter detected. Start pi INSIDE a supported terminal (tmux, Zellij, iTerm2, WezTerm, Windows Terminal, cmux, herdr) so teammate panes can be created, then retry.");
       }
 
       const { availableModels } = await getModelSelectionState(ctx, ctx.cwd);
